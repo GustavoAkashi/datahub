@@ -205,6 +205,41 @@ class SigmaSourceReport(StaleEntityRemovalSourceReport):
     # for those workbooks may be missing columns that appear after the failure.
     column_formulas_fetch_partial: int = 0
 
+    # T4.C — workbook-lineage warehouse table index for chart formula resolution.
+    # A chart's inputFields[].schemaFieldUrn was resolved against a warehouse
+    # table entry in the merged (per-element + per-workbook) index. Sub-category
+    # of chart_input_fields_resolved.
+    chart_input_fields_warehouse_qualified: int = 0
+    # Resolved specifically by an entry that came from the workbook-level index
+    # (not the per-element SQL-parser index). Pure telemetry — quantifies T4.C's
+    # added coverage vs. the existing SQL-parser-fed per-element path.
+    chart_input_fields_warehouse_qualified_via_workbook_index: int = 0
+    # One per workbook for which _build_workbook_warehouse_table_index completed
+    # with at least one resolvable type=table entry.
+    chart_input_fields_warehouse_qualified_index_built: int = 0
+    # /v2/workbooks/{id}/lineage returned None (5xx / network error). 404 is
+    # handled silently (workbook deleted since listing).
+    chart_input_fields_warehouse_index_lookup_failed: int = 0
+    # /v2/files/{inodeId} returned None for a workbook-lineage type=table inode.
+    # Separate from dm_element_warehouse_table_lookup_failed so coverage gaps
+    # are observable per surface; the underlying cache call is shared.
+    chart_input_fields_warehouse_table_lookup_failed: int = 0
+    # /files path didn't parse as Connection Root/<DB>/<SCHEMA>.
+    chart_input_fields_warehouse_path_unparseable: int = 0
+    # connectionId not in registry, or is_mappable=False, for a workbook-lineage
+    # type=table entry.
+    chart_input_fields_warehouse_unknown_connection: int = 0
+    # type=dataset (legacy SD) workbook-lineage entry — T4.E parked.
+    # Telemetry quantifies unmet demand for T4.E reactivation.
+    chart_input_fields_warehouse_skipped_legacy_sd: int = 0
+    # type=customSQL workbook-lineage entry — T4.F territory.
+    chart_input_fields_warehouse_skipped_customsql: int = 0
+    # type in {"element", "data-model"} or unknown — not warehouse.
+    chart_input_fields_warehouse_skipped_other_type: int = 0
+    # Workbook-level index contributed at least one new key not in the
+    # per-element index. Pure telemetry — confirms T4.C is adding coverage.
+    chart_input_fields_warehouse_index_supplemented: int = 0
+
     # DM element emission / upstream resolution.
     data_model_elements_emitted: int = 0
     data_model_element_intra_upstreams: int = 0

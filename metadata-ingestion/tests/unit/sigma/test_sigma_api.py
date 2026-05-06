@@ -1842,6 +1842,7 @@ class TestChartInputsInsertionOrder:
                     paths=[],
                     elementId_to_chart_urn={},
                     wb_element_index={},
+                    wb_warehouse_table_index={},
                 )
             )
 
