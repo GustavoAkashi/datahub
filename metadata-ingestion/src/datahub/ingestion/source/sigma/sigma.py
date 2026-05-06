@@ -2402,6 +2402,15 @@ class SigmaSource(StatefulIngestionSourceBase, TestableSource):
                     # this key (it was not present in the per-element SQL-parser index).
                     if resolving_ref.source.upper() in wb_only_warehouse_keys:
                         self.reporter.chart_input_fields_warehouse_qualified_via_workbook_index += 1
+                        logger.debug(
+                            "T4.C: chart %s column %r resolved via workbook-lineage index: "
+                            "[%s/%s] -> %s",
+                            chart_urn,
+                            column,
+                            resolving_ref.source,
+                            resolving_ref.column,
+                            upstream_urn,
+                        )
             elif all_param:
                 schema_field_urn = builder.make_schema_field_urn(chart_urn, column)
                 self.reporter.chart_input_fields_skipped_parameter += 1
