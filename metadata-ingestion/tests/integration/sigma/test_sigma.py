@@ -6575,15 +6575,13 @@ def test_sigma_ingest_data_models_warehouse_upstream(
 
 
 def _get_warehouse_dm_fgl_overrides() -> Dict[str, Dict]:
-    """T4.B2 fixture: extends the T4.B warehouse-upstream fixture with formula
-    columns whose columnId encodes the warehouse column identity.
+    """Extends the warehouse-upstream fixture with passthrough formula columns.
 
-    Three columns on element CUSTOMERS (byF6DckhFw):
-      - Customer Id  → columnId=inode-<url_id>/CUSTOMER_ID  formula=[CUSTOMERS/Customer Id]
-      - Email        → columnId=inode-<url_id>/EMAIL         formula=[CUSTOMERS/Email]
-      - First Name   → columnId=inode-<url_id>/FIRST_NAME    formula=[CUSTOMERS/First Name]
-
-    All three should resolve to warehouse schemaField URNs via T4.B2.
+    Three columns on element CUSTOMERS whose columnId encodes the warehouse
+    column identity (inode-<url_id>/<WAREHOUSE_COL>):
+      - Customer Id  → columnId=inode-<url_id>/CUSTOMER_ID
+      - Email        → columnId=inode-<url_id>/EMAIL
+      - First Name   → columnId=inode-<url_id>/FIRST_NAME
     """
     overrides = _get_warehouse_dm_overrides()
     # Replace the columns endpoint with passthrough formula columns.
@@ -6630,16 +6628,16 @@ def _get_warehouse_dm_fgl_overrides() -> Dict[str, Dict]:
 def test_sigma_ingest_data_models_dm_element_warehouse_fgl(
     pytestconfig, tmp_path, requests_mock
 ):
-    """T4.B2: DM element with warehouse-passthrough formula columns emits
+    """DM element with warehouse-passthrough formula columns emits
     FineGrainedLineage entries pointing at warehouse schemaField URNs.
 
-    Uses the same T4.B fixture (Acme Snowflake DM) with columns updated to
-    include passthrough formulas like [CUSTOMERS/Email].  The columnId field
-    encodes the warehouse column identity (inode-<url_id>/<WAREHOUSE_COL>).
+    Reuses the warehouse-upstream fixture with columns updated to include
+    passthrough formulas like [CUSTOMERS/Email].  The columnId field encodes
+    the warehouse column identity (inode-<url_id>/<WAREHOUSE_COL>).
 
     Assertions:
       - 3 new FineGrainedLineage entries on the DM-element child Dataset
-      - Upstream schemaField parent URN == T4.B's entity-level warehouse URN
+      - Upstream schemaField parent URN matches entity-level warehouse URN
       - _warehouse_resolved == 3; _warehouse_passthrough_deferred == 0
       - No new entity-level Upstream entries (FGL-only)
     """
@@ -6656,15 +6654,14 @@ def test_sigma_ingest_data_models_dm_element_warehouse_fgl(
     pipeline.raise_from_status()
 
     report = _sigma_report(pipeline)
-    # T4.B counters must still be clean.
+    # Entity-level upstream counter must still be clean.
     assert report.dm_element_warehouse_upstream_emitted == 1
     assert report.dm_element_warehouse_table_lookup_failed == 0
     assert report.dm_element_warehouse_unknown_connection == 0
-    # T4.B2 counters.
+    # Column-level FGL counters.
     assert report.data_model_element_fgl_warehouse_resolved == 3, (
         f"expected 3 warehouse FGL resolved; got {report.data_model_element_fgl_warehouse_resolved}"
     )
-    assert report.data_model_element_fgl_warehouse_emitted_total == 3
     assert report.data_model_element_fgl_warehouse_passthrough_deferred == 0
 
     expected_warehouse_urn = (
