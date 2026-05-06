@@ -406,7 +406,7 @@ class TestBuildElementInputFieldsWarehouseCounters:
         """Unresolvable formula ref → self_ref_fallback."""
         source = _make_source()
         element = _make_element_with_formula("elem-1", "col", "[UNKNOWN_TABLE/col]")
-        self._call_build(source, element, {}, set())
+        self._call_build(source, element, {}, frozenset())
 
         assert source.reporter.chart_input_fields_warehouse_qualified == 0
         assert source.reporter.chart_input_fields_self_ref_fallback == 1
