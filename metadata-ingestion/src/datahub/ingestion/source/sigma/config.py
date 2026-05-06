@@ -236,6 +236,8 @@ class SigmaSourceReport(StaleEntityRemovalSourceReport):
     chart_input_fields_warehouse_skipped_customsql: int = 0
     # type in {"element", "data-model"} or unknown — not warehouse.
     chart_input_fields_warehouse_skipped_other_type: int = 0
+    # type=table entry missing inodeId or connectionId — malformed lineage entry.
+    chart_input_fields_warehouse_skipped_table_malformed: int = 0
     # Workbook-level index contributed at least one new key not in the
     # per-element index. Pure telemetry — confirms workbook index adds coverage.
     chart_input_fields_warehouse_index_supplemented: int = 0

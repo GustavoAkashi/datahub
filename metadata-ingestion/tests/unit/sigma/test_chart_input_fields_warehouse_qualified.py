@@ -21,6 +21,7 @@ Counters verified:
   chart_input_fields_warehouse_skipped_legacy_sd
   chart_input_fields_warehouse_skipped_customsql
   chart_input_fields_warehouse_skipped_other_type
+  chart_input_fields_warehouse_skipped_table_malformed
 """
 
 from typing import Any, Dict, List, Optional
@@ -401,7 +402,8 @@ class TestBuildWorkbookWarehouseTableIndex:
             result = source._build_workbook_warehouse_table_index(wb)
 
         assert result == {}
-        assert source.reporter.chart_input_fields_warehouse_skipped_other_type == 1
+        assert source.reporter.chart_input_fields_warehouse_skipped_table_malformed == 1
+        assert source.reporter.chart_input_fields_warehouse_skipped_other_type == 0
 
     def test_cache_reuse_with_t4b_dm_path(self):
         """An inode already populated by DM lineage processing is reused by

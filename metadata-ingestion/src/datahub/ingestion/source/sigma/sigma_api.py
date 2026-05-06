@@ -1211,7 +1211,6 @@ class SigmaAPI:
                 # Workbook may have been deleted between listing and lineage fetch.
                 return None
             if status == 429:
-                self.report.chart_input_fields_warehouse_index_lookup_failed += 1
                 self.report.warning(
                     title="Sigma API rate-limited on /workbooks/{id}/lineage",
                     message=(

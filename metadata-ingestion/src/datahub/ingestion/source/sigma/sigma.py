@@ -1970,12 +1970,18 @@ class SigmaSource(StatefulIngestionSourceBase, TestableSource):
                 continue
             if entry_type != "table":
                 self.reporter.chart_input_fields_warehouse_skipped_other_type += 1
+                logger.debug(
+                    "Workbook %s: skipping workbook-lineage entry with unsupported "
+                    "type %r.",
+                    workbook.workbookId,
+                    entry_type,
+                )
                 continue
 
             inode_id = entry.get("inodeId") or ""
             conn_id = entry.get("connectionId") or ""
             if not inode_id or not conn_id:
-                self.reporter.chart_input_fields_warehouse_skipped_other_type += 1
+                self.reporter.chart_input_fields_warehouse_skipped_table_malformed += 1
                 continue
 
             first_attempt = inode_id not in self._files_cache
@@ -2392,13 +2398,14 @@ class SigmaSource(StatefulIngestionSourceBase, TestableSource):
                 )
                 self.reporter.chart_input_fields_resolved += 1
                 # Sub-category: resolved via warehouse-table short-name index (Step 4).
-                # Confirmed when the resolving ref's source matches exactly one candidate
-                # in the (merged) warehouse table index and the URN equals that candidate.
+                # The resolver (Step 4) returns None for ambiguous (>1 candidate) keys,
+                # so upstream_urn in wh_candidates implies a single-candidate match in
+                # practice, but the membership check is the semantically correct predicate.
                 assert resolving_ref is not None
                 wh_candidates = element_warehouse_table_index.get(
                     resolving_ref.source.upper(), []
                 )
-                if len(wh_candidates) == 1 and wh_candidates[0] == upstream_urn:
+                if upstream_urn in wh_candidates:
                     self.reporter.chart_input_fields_warehouse_qualified += 1
                     # Sub-sub-category: the workbook-level index specifically contributed
                     # this key (it was not present in the per-element SQL-parser index).
