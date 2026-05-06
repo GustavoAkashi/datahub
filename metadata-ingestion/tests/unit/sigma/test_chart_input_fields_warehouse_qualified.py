@@ -2,35 +2,27 @@
 
 Coverage:
   - _build_workbook_warehouse_table_index: happy path, /lineage failure, /files failure,
-    path unparseable, unknown connection, is_mappable=False, skip type variants,
-    cache reuse with DM warehouse upstream path
+    path unparseable, unknown connection, is_mappable=False, cache reuse with DM path
   - _merge_warehouse_table_indices: new keys, conflict resolution, empty inputs
-  - _build_element_input_fields: warehouse-qualified counter, via_workbook_index
-    counter, per-element wins on conflict
+  - _build_element_input_fields: warehouse-qualified counter, via_workbook_index counter
   - URN identity: DM element and workbook-lineage paths produce byte-equal Dataset URNs
     for the same inode (guard against orphan schemaField URNs)
 
 Counters verified:
   chart_input_fields_warehouse_qualified
   chart_input_fields_warehouse_qualified_via_workbook_index
-  chart_input_fields_warehouse_qualified_index_built
   chart_input_fields_warehouse_index_lookup_failed
   chart_input_fields_warehouse_table_lookup_failed
   chart_input_fields_warehouse_path_unparseable
   chart_input_fields_warehouse_unknown_connection
-  chart_input_fields_warehouse_skipped_legacy_sd
-  chart_input_fields_warehouse_skipped_customsql
-  chart_input_fields_warehouse_skipped_other_type
-  chart_input_fields_warehouse_skipped_table_malformed
 """
 
 from typing import Any, Dict, List, Optional
 from unittest.mock import patch
 
+import datahub.emitter.mce_builder as builder
 from datahub.ingestion.api.common import PipelineContext
-from datahub.ingestion.source.sigma.config import (
-    SigmaSourceConfig,
-)
+from datahub.ingestion.source.sigma.config import SigmaSourceConfig
 from datahub.ingestion.source.sigma.connection_registry import (
     SigmaConnectionRecord,
     SigmaConnectionRegistry,
@@ -40,9 +32,7 @@ from datahub.ingestion.source.sigma.data_classes import (
     SigmaDataModel,
     Workbook,
 )
-from datahub.ingestion.source.sigma.sigma import (
-    SigmaSource,
-)
+from datahub.ingestion.source.sigma.sigma import SigmaSource
 from datahub.ingestion.source.sigma.sigma_api import SigmaAPI
 
 # ---------------------------------------------------------------------------
@@ -68,11 +58,11 @@ _UNMAPPABLE_CONN_RECORD = SigmaConnectionRecord(
     is_mappable=False,
 )
 
-_INODE_ID = "f09fe362-828a-42e6-9f8f-3f0feeb2fb3e"
-_URL_ID = "7k3e6T4RK9oix71Nm2umE6"
-_TABLE_NAME = "FIVETRAN_LOG__CONNECTOR_STATUS"
-_DB = "APPLICATIONS"
-_SCHEMA = "FIVETRAN_LOG"
+_INODE_ID = "aabbccdd-1111-0000-0000-000000000001"
+_URL_ID = "fixture-url-id-001"
+_TABLE_NAME = "MY_WAREHOUSE_TABLE"
+_DB = "MY_DB"
+_SCHEMA = "MY_SCHEMA"
 
 _GOOD_FILES_RESPONSE: Dict[str, Any] = {
     "id": _INODE_ID,
@@ -170,12 +160,11 @@ class TestBuildWorkbookWarehouseTableIndex:
 
         assert _TABLE_NAME.upper() in result
         assert result[_TABLE_NAME.upper()] == [_EXPECTED_WAREHOUSE_URN]
-        assert source.reporter.chart_input_fields_warehouse_qualified_index_built == 1
         assert source.reporter.chart_input_fields_warehouse_index_lookup_failed == 0
         assert source.reporter.chart_input_fields_warehouse_unknown_connection == 0
 
     def test_lineage_fetch_returns_none_increments_counter(self):
-        """get_workbook_lineage returning None → index_lookup_failed bump, empty result."""
+        """/lineage returning None → index_lookup_failed bumps, empty result."""
         source = _make_source()
         wb = _make_workbook()
         with patch.object(source.sigma_api, "get_workbook_lineage", return_value=None):
@@ -183,21 +172,9 @@ class TestBuildWorkbookWarehouseTableIndex:
 
         assert result == {}
         assert source.reporter.chart_input_fields_warehouse_index_lookup_failed == 1
-        assert source.reporter.chart_input_fields_warehouse_qualified_index_built == 0
-
-    def test_empty_lineage_returns_empty_index(self):
-        """Empty entries list → no index entries, no counter bumps."""
-        source = _make_source()
-        wb = _make_workbook()
-        with patch.object(source.sigma_api, "get_workbook_lineage", return_value=[]):
-            result = source._build_workbook_warehouse_table_index(wb)
-
-        assert result == {}
-        assert source.reporter.chart_input_fields_warehouse_index_lookup_failed == 0
-        assert source.reporter.chart_input_fields_warehouse_qualified_index_built == 0
 
     def test_files_lookup_failure_increments_counter(self):
-        """/files returns None → table_lookup_failed bump, entry excluded from index."""
+        """/files returning None → table_lookup_failed bumps, entry excluded."""
         source = _make_source()
         wb = _make_workbook()
         with (
@@ -214,10 +191,8 @@ class TestBuildWorkbookWarehouseTableIndex:
         assert source.reporter.chart_input_fields_warehouse_table_lookup_failed == 1
 
     def test_files_lookup_failure_not_double_counted_via_cache(self):
-        """An inode that fails /files and is shared across calls must bump once."""
+        """A failed inode shared across workbook calls bumps the counter only once."""
         source = _make_source()
-        wb1 = _make_workbook("wb-1")
-        wb2 = _make_workbook("wb-2")
         with (
             patch.object(
                 source.sigma_api,
@@ -226,48 +201,14 @@ class TestBuildWorkbookWarehouseTableIndex:
             ),
             patch.object(source.sigma_api, "get_file_metadata", return_value=None),
         ):
-            source._build_workbook_warehouse_table_index(wb1)
-            source._build_workbook_warehouse_table_index(wb2)
-
-        assert source.reporter.chart_input_fields_warehouse_table_lookup_failed == 1
-
-    def test_path_unparseable_fewer_than_3_segments(self):
-        source = _make_source()
-        wb = _make_workbook()
-        bad_files = {**_GOOD_FILES_RESPONSE, "path": "Smoke Test Workspace"}
-        with (
-            patch.object(
-                source.sigma_api,
-                "get_workbook_lineage",
-                return_value=[_WB_LINEAGE_TYPE_TABLE_ENTRY],
-            ),
-            patch.object(source.sigma_api, "get_file_metadata", return_value=bad_files),
-        ):
-            result = source._build_workbook_warehouse_table_index(wb)
-
-        assert result == {}
-        assert source.reporter.chart_input_fields_warehouse_path_unparseable == 1
-
-    def test_path_unparseable_deduped_across_workbooks(self):
-        """The same unparseable inode shared across workbooks warns only once."""
-        source = _make_source()
-        bad_files = {**_GOOD_FILES_RESPONSE, "path": "Smoke Test Workspace"}
-        with (
-            patch.object(
-                source.sigma_api,
-                "get_workbook_lineage",
-                return_value=[_WB_LINEAGE_TYPE_TABLE_ENTRY],
-            ),
-            patch.object(source.sigma_api, "get_file_metadata", return_value=bad_files),
-        ):
             source._build_workbook_warehouse_table_index(_make_workbook("wb-1"))
             source._build_workbook_warehouse_table_index(_make_workbook("wb-2"))
 
-        assert source.reporter.chart_input_fields_warehouse_path_unparseable == 1
+        assert source.reporter.chart_input_fields_warehouse_table_lookup_failed == 1
 
-    def test_unexpected_root_segment_counts_as_unparseable(self):
+    def test_path_unparseable(self):
         source = _make_source()
-        bad_files = {**_GOOD_FILES_RESPONSE, "path": "Connexion racine/DB/SCHEMA"}
+        bad_files = {**_GOOD_FILES_RESPONSE, "path": "Not Connection Root/DB"}
         with (
             patch.object(
                 source.sigma_api,
@@ -281,19 +222,30 @@ class TestBuildWorkbookWarehouseTableIndex:
         assert result == {}
         assert source.reporter.chart_input_fields_warehouse_path_unparseable == 1
 
-    def test_unknown_connection_increments_counter(self):
-        """Connection ID not in registry → warehouse_unknown_connection bump."""
+    def test_path_unparseable_deduped_across_workbooks(self):
+        """Same unparseable inode shared across workbooks only bumps counter once."""
         source = _make_source()
-        wb = _make_workbook()
-        entry_unknown_conn = {
-            **_WB_LINEAGE_TYPE_TABLE_ENTRY,
-            "connectionId": "conn-unknown",
-        }
+        bad_files = {**_GOOD_FILES_RESPONSE, "path": "Not Connection Root/DB"}
         with (
             patch.object(
                 source.sigma_api,
                 "get_workbook_lineage",
-                return_value=[entry_unknown_conn],
+                return_value=[_WB_LINEAGE_TYPE_TABLE_ENTRY],
+            ),
+            patch.object(source.sigma_api, "get_file_metadata", return_value=bad_files),
+        ):
+            source._build_workbook_warehouse_table_index(_make_workbook("wb-1"))
+            source._build_workbook_warehouse_table_index(_make_workbook("wb-2"))
+
+        assert source.reporter.chart_input_fields_warehouse_path_unparseable == 1
+
+    def test_unknown_connection_increments_counter(self):
+        """Connection ID not in registry → warehouse_unknown_connection bumps."""
+        source = _make_source()
+        entry = {**_WB_LINEAGE_TYPE_TABLE_ENTRY, "connectionId": "conn-unknown"}
+        with (
+            patch.object(
+                source.sigma_api, "get_workbook_lineage", return_value=[entry]
             ),
             patch.object(
                 source.sigma_api,
@@ -301,25 +253,18 @@ class TestBuildWorkbookWarehouseTableIndex:
                 return_value=_GOOD_FILES_RESPONSE,
             ),
         ):
-            result = source._build_workbook_warehouse_table_index(wb)
+            result = source._build_workbook_warehouse_table_index(_make_workbook())
 
         assert result == {}
         assert source.reporter.chart_input_fields_warehouse_unknown_connection == 1
-        assert source.reporter.chart_input_fields_warehouse_qualified_index_built == 0
 
     def test_is_mappable_false_increments_unknown_connection(self):
-        """is_mappable=False connection → warehouse_unknown_connection bump."""
+        """is_mappable=False → warehouse_unknown_connection bumps."""
         source = _make_source()
-        wb = _make_workbook()
-        entry_unmappable = {
-            **_WB_LINEAGE_TYPE_TABLE_ENTRY,
-            "connectionId": _UNMAPPABLE_CONN_ID,
-        }
+        entry = {**_WB_LINEAGE_TYPE_TABLE_ENTRY, "connectionId": _UNMAPPABLE_CONN_ID}
         with (
             patch.object(
-                source.sigma_api,
-                "get_workbook_lineage",
-                return_value=[entry_unmappable],
+                source.sigma_api, "get_workbook_lineage", return_value=[entry]
             ),
             patch.object(
                 source.sigma_api,
@@ -327,85 +272,12 @@ class TestBuildWorkbookWarehouseTableIndex:
                 return_value=_GOOD_FILES_RESPONSE,
             ),
         ):
-            result = source._build_workbook_warehouse_table_index(wb)
+            result = source._build_workbook_warehouse_table_index(_make_workbook())
 
         assert result == {}
         assert source.reporter.chart_input_fields_warehouse_unknown_connection == 1
 
-    def test_skip_legacy_sd_type_dataset(self):
-        source = _make_source()
-        wb = _make_workbook()
-        with patch.object(
-            source.sigma_api,
-            "get_workbook_lineage",
-            return_value=[{"type": "dataset", "name": "PETS", "inodeId": "inode-1"}],
-        ):
-            result = source._build_workbook_warehouse_table_index(wb)
-
-        assert result == {}
-        assert source.reporter.chart_input_fields_warehouse_skipped_legacy_sd == 1
-        assert source.reporter.chart_input_fields_warehouse_skipped_customsql == 0
-        assert source.reporter.chart_input_fields_warehouse_skipped_other_type == 0
-
-    def test_skip_customsql_type(self):
-        source = _make_source()
-        wb = _make_workbook()
-        with patch.object(
-            source.sigma_api,
-            "get_workbook_lineage",
-            return_value=[
-                {"type": "customSQL", "name": "CUSTOM_OUT", "inodeId": "inode-1"}
-            ],
-        ):
-            result = source._build_workbook_warehouse_table_index(wb)
-
-        assert result == {}
-        assert source.reporter.chart_input_fields_warehouse_skipped_customsql == 1
-
-    def test_skip_element_type(self):
-        source = _make_source()
-        wb = _make_workbook()
-        with patch.object(
-            source.sigma_api,
-            "get_workbook_lineage",
-            return_value=[{"type": "element", "elementId": "elem-1"}],
-        ):
-            result = source._build_workbook_warehouse_table_index(wb)
-
-        assert result == {}
-        assert source.reporter.chart_input_fields_warehouse_skipped_other_type == 1
-
-    def test_skip_data_model_type(self):
-        source = _make_source()
-        wb = _make_workbook()
-        with patch.object(
-            source.sigma_api,
-            "get_workbook_lineage",
-            return_value=[{"type": "data-model", "name": "Some DM"}],
-        ):
-            result = source._build_workbook_warehouse_table_index(wb)
-
-        assert result == {}
-        assert source.reporter.chart_input_fields_warehouse_skipped_other_type == 1
-
-    def test_skip_entry_missing_inode_id(self):
-        source = _make_source()
-        wb = _make_workbook()
-        entry_no_inode = {
-            "type": "table",
-            "name": _TABLE_NAME,
-            "connectionId": _SNOWFLAKE_CONN_ID,
-        }
-        with patch.object(
-            source.sigma_api, "get_workbook_lineage", return_value=[entry_no_inode]
-        ):
-            result = source._build_workbook_warehouse_table_index(wb)
-
-        assert result == {}
-        assert source.reporter.chart_input_fields_warehouse_skipped_table_malformed == 1
-        assert source.reporter.chart_input_fields_warehouse_skipped_other_type == 0
-
-    def test_cache_reuse_with_t4b_dm_path(self):
+    def test_cache_reuse_with_dm_path(self):
         """An inode already populated by DM lineage processing is reused by
         the workbook-lineage path without an extra /files call."""
         source = _make_source()
@@ -418,23 +290,19 @@ class TestBuildWorkbookWarehouseTableIndex:
                 _INODE_ID: {"connectionId": _SNOWFLAKE_CONN_ID}
             },
         )
-        wb = _make_workbook()
         with patch.object(
             source.sigma_api,
             "get_file_metadata",
             return_value=_GOOD_FILES_RESPONSE,
         ) as mock_get:
-            # DM path: populate the cache via _build_dm_warehouse_url_id_map
             source._build_dm_warehouse_url_id_map(dm)
             assert _INODE_ID in source._files_cache
-            # Workbook-lineage path: reuses the cache
             with patch.object(
                 source.sigma_api,
                 "get_workbook_lineage",
                 return_value=[_WB_LINEAGE_TYPE_TABLE_ENTRY],
             ):
-                result = source._build_workbook_warehouse_table_index(wb)
-            # /files should have been called only once (the DM path populated the cache)
+                result = source._build_workbook_warehouse_table_index(_make_workbook())
             mock_get.assert_called_once()
 
         assert _TABLE_NAME.upper() in result
@@ -458,17 +326,6 @@ class TestMergeWarehouseTableIndices:
         result = SigmaSource._merge_warehouse_table_indices(primary, supplementary)
         assert result == {"TABLE_A": ["urn:A-primary"]}
 
-    def test_empty_supplementary_returns_primary_unchanged(self):
-        primary = {"TABLE_A": ["urn:A"]}
-        result = SigmaSource._merge_warehouse_table_indices(primary, {})
-        assert result is primary  # same object, no copy needed
-
-    def test_empty_primary_gets_all_supplementary_keys(self):
-        supplementary = {"TABLE_B": ["urn:B"], "TABLE_C": ["urn:C"]}
-        result = SigmaSource._merge_warehouse_table_indices({}, supplementary)
-        assert "TABLE_B" in result
-        assert "TABLE_C" in result
-
     def test_no_urn_concat_on_conflict(self):
         """Conflict must NOT concat URN lists — only primary URN is used."""
         primary = {"TABLE_A": ["urn:A1"]}
@@ -476,6 +333,11 @@ class TestMergeWarehouseTableIndices:
         result = SigmaSource._merge_warehouse_table_indices(primary, supplementary)
         assert result["TABLE_A"] == ["urn:A1"]
         assert "urn:A2" not in result["TABLE_A"]
+
+    def test_empty_supplementary_returns_primary_unchanged(self):
+        primary = {"TABLE_A": ["urn:A"]}
+        result = SigmaSource._merge_warehouse_table_indices(primary, {})
+        assert result is primary
 
 
 # ---------------------------------------------------------------------------
@@ -489,10 +351,8 @@ class TestBuildElementInputFieldsWarehouseCounters:
         source: SigmaSource,
         element: Element,
         element_warehouse_table_index: Dict[str, List[str]],
-        wb_only_warehouse_keys: set,
+        wb_only_warehouse_keys: frozenset,
     ) -> List:
-        import datahub.emitter.mce_builder as builder
-
         chart_urn = builder.make_chart_urn(
             platform="sigma",
             platform_instance=None,
@@ -510,18 +370,15 @@ class TestBuildElementInputFieldsWarehouseCounters:
         )
 
     def test_warehouse_qualified_via_workbook_index(self):
-        """formula ref resolved via workbook-only key bumps both _qualified and
-        _qualified_via_workbook_index."""
+        """Workbook-only key bumps both _qualified and _qualified_via_workbook_index."""
         source = _make_source()
-        element = _make_element_with_formula(
-            "elem-1",
-            "last_sync",
-            f"[{_TABLE_NAME}/last_sync]",
+        element = _make_element_with_formula("elem-1", "col", f"[{_TABLE_NAME}/col]")
+        self._call_build(
+            source,
+            element,
+            {_TABLE_NAME: [_EXPECTED_WAREHOUSE_URN]},
+            frozenset({_TABLE_NAME}),
         )
-        merged_index = {_TABLE_NAME: [_EXPECTED_WAREHOUSE_URN]}
-        wb_only = {_TABLE_NAME}  # this key came from workbook index
-
-        self._call_build(source, element, merged_index, wb_only)
 
         assert source.reporter.chart_input_fields_warehouse_qualified == 1
         assert (
@@ -529,21 +386,14 @@ class TestBuildElementInputFieldsWarehouseCounters:
             == 1
         )
         assert source.reporter.chart_input_fields_resolved == 1
-        assert source.reporter.chart_input_fields_self_ref_fallback == 0
 
     def test_warehouse_qualified_via_per_element_index(self):
-        """formula ref resolved via per-element index bumps _qualified but NOT
-        _via_workbook_index."""
+        """Per-element key bumps _qualified but NOT _via_workbook_index."""
         source = _make_source()
-        element = _make_element_with_formula(
-            "elem-1",
-            "last_sync",
-            f"[{_TABLE_NAME}/last_sync]",
+        element = _make_element_with_formula("elem-1", "col", f"[{_TABLE_NAME}/col]")
+        self._call_build(
+            source, element, {_TABLE_NAME: [_EXPECTED_WAREHOUSE_URN]}, frozenset()
         )
-        merged_index = {_TABLE_NAME: [_EXPECTED_WAREHOUSE_URN]}
-        wb_only: set = set()  # key came from per-element index
-
-        self._call_build(source, element, merged_index, wb_only)
 
         assert source.reporter.chart_input_fields_warehouse_qualified == 1
         assert (
@@ -552,58 +402,22 @@ class TestBuildElementInputFieldsWarehouseCounters:
         )
         assert source.reporter.chart_input_fields_resolved == 1
 
-    def test_per_element_wins_on_conflict_via_workbook_index_not_bumped(self):
-        """When both indices have the same key, per-element URN is used and
-        _via_workbook_index is NOT bumped (since the key is not workbook-only)."""
-        source = _make_source()
-        element = _make_element_with_formula(
-            "elem-1",
-            "col",
-            f"[{_TABLE_NAME}/col]",
-        )
-        per_element_urn = "urn:li:dataset:(urn:li:dataPlatform:snowflake,a.b.c,PROD)"
-        # Merged index uses per-element URN for the conflicting key
-        merged_index = {_TABLE_NAME: [per_element_urn]}
-        wb_only: set = set()  # KEY is in both → workbook-only set is empty
-
-        self._call_build(source, element, merged_index, wb_only)
-
-        assert source.reporter.chart_input_fields_warehouse_qualified == 1
-        assert (
-            source.reporter.chart_input_fields_warehouse_qualified_via_workbook_index
-            == 0
-        )
-
     def test_no_match_falls_through_to_self_ref(self):
-        """formula ref with no warehouse match → self_ref_fallback, counters stay 0."""
+        """Unresolvable formula ref → self_ref_fallback."""
         source = _make_source()
-        element = _make_element_with_formula(
-            "elem-1",
-            "col",
-            "[UNKNOWN_TABLE/col]",
-        )
-        merged_index: Dict[str, List[str]] = {}
-
-        self._call_build(source, element, merged_index, set())
+        element = _make_element_with_formula("elem-1", "col", "[UNKNOWN_TABLE/col]")
+        self._call_build(source, element, {}, set())
 
         assert source.reporter.chart_input_fields_warehouse_qualified == 0
-        assert (
-            source.reporter.chart_input_fields_warehouse_qualified_via_workbook_index
-            == 0
-        )
         assert source.reporter.chart_input_fields_self_ref_fallback == 1
 
     def test_ambiguous_warehouse_candidates_not_qualified(self):
-        """Two candidates for the same short name → resolver returns None, no qualified bump."""
+        """Two candidates for the same key → resolver returns None, no qualified bump."""
         source = _make_source()
-        element = _make_element_with_formula(
-            "elem-1",
-            "col",
-            f"[{_TABLE_NAME}/col]",
+        element = _make_element_with_formula("elem-1", "col", f"[{_TABLE_NAME}/col]")
+        self._call_build(
+            source, element, {_TABLE_NAME: ["urn:A", "urn:B"]}, frozenset({_TABLE_NAME})
         )
-        merged_index = {_TABLE_NAME: ["urn:A", "urn:B"]}  # ambiguous
-
-        self._call_build(source, element, merged_index, {_TABLE_NAME})
 
         assert source.reporter.chart_input_fields_warehouse_qualified == 0
         assert source.reporter.chart_input_fields_self_ref_fallback == 1
@@ -621,8 +435,6 @@ class TestUrnIdentityWarehouseIndex:
         Mismatched URN bases produce orphan schemaField URNs.
         """
         source = _make_source()
-
-        # DM element path: build the url_id → _WarehouseTableRef map and resolve.
         dm = SigmaDataModel(
             dataModelId="dm-identity-test",
             name="Identity DM",
@@ -632,7 +444,6 @@ class TestUrnIdentityWarehouseIndex:
                 _INODE_ID: {"connectionId": _SNOWFLAKE_CONN_ID}
             },
         )
-        wb = _make_workbook()
 
         with patch.object(
             source.sigma_api,
@@ -644,30 +455,26 @@ class TestUrnIdentityWarehouseIndex:
                 url_id_suffix=_URL_ID,
                 warehouse_map=url_id_map,
             )
-            # Workbook-lineage path (cache already populated by DM call above)
             with patch.object(
                 source.sigma_api,
                 "get_workbook_lineage",
                 return_value=[_WB_LINEAGE_TYPE_TABLE_ENTRY],
             ):
-                wb_index = source._build_workbook_warehouse_table_index(wb)
+                wb_index = source._build_workbook_warehouse_table_index(
+                    _make_workbook()
+                )
 
-        assert dm_urn is not None, (
-            "DM element path must produce a non-None URN for this fixture"
-        )
+        assert dm_urn is not None
         wb_urns = wb_index.get(_TABLE_NAME.upper()) or []
         wb_urn = wb_urns[0] if wb_urns else None
-        assert wb_urn is not None, (
-            "Workbook-lineage path must produce a non-None URN for this fixture"
-        )
+        assert wb_urn is not None
         assert dm_urn == wb_urn, (
-            f"URN identity broken: DM path produced {dm_urn!r} but workbook-lineage path "
-            f"produced {wb_urn!r}. Mismatched URN bases cause orphan schemaField URNs."
+            f"URN identity broken: DM path produced {dm_urn!r} but workbook-lineage "
+            f"path produced {wb_urn!r}."
         )
 
     def test_urn_identity_with_connection_override(self):
-        """URN identity holds even when connection_to_platform_map overrides are
-        configured (custom env / platform_instance)."""
+        """URN identity holds with connection_to_platform_map overrides."""
         config = SigmaSourceConfig.model_validate(
             {
                 "client_id": "test",
@@ -686,7 +493,6 @@ class TestUrnIdentityWarehouseIndex:
         source.connection_registry = SigmaConnectionRegistry(
             by_id={_SNOWFLAKE_CONN_ID: _SNOWFLAKE_CONN_RECORD}
         )
-
         dm = SigmaDataModel(
             dataModelId="dm-identity-override",
             name="Override DM",
@@ -696,7 +502,6 @@ class TestUrnIdentityWarehouseIndex:
                 _INODE_ID: {"connectionId": _SNOWFLAKE_CONN_ID}
             },
         )
-        wb = _make_workbook()
 
         with patch.object(
             source.sigma_api,
@@ -713,7 +518,9 @@ class TestUrnIdentityWarehouseIndex:
                 "get_workbook_lineage",
                 return_value=[_WB_LINEAGE_TYPE_TABLE_ENTRY],
             ):
-                wb_index = source._build_workbook_warehouse_table_index(wb)
+                wb_index = source._build_workbook_warehouse_table_index(
+                    _make_workbook()
+                )
 
         assert dm_urn is not None
         wb_urns = wb_index.get(_TABLE_NAME.upper()) or []

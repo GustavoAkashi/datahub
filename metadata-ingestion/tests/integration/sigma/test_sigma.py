@@ -6606,19 +6606,19 @@ def _get_chart_warehouse_qualified_overrides() -> Dict[str, Dict]:
       Workbook _WH_CHART_WORKBOOK_ID / page _WH_CHART_PAGE_ID
         dmFedElem01 : column "customer_id" formula "[CUSTOMERS/customer_id]"
                       DM-fed (no SQL query) — resolved via workbook lineage
-        legacySdElem01: column "pet_name" formula "[PETS/name]"
+        legacySdElem01: column "legacy_col" formula "[LEGACY_DATASET/legacy_col]"
                       legacy SD lineage entry (type=dataset) — skipped, self-ref
 
       Workbook lineage /v2/workbooks/{id}/lineage:
         type=table  CUSTOMERS   → same inode/connection as warehouse upstream test
-        type=dataset PETS       → skipped (legacy Sigma Dataset, not yet supported)
+        type=dataset LEGACY_DATASET       → skipped (legacy Sigma Dataset, not yet supported)
         type=customSQL CUSTOM   → skipped (not yet supported)
 
       /files/{_WH_INODE_ID} → Connection Root/WAREHOUSE_COFFEE_COMPANY/PUBLIC (CUSTOMERS)
 
       Expected:
         dmFedElem01.customer_id  → schemaFieldUrn points at snowflake warehouse schemaField
-        legacySdElem01.pet_name  → self-ref (PETS lineage entry is type=dataset, skipped)
+        legacySdElem01.legacy_col  → self-ref (LEGACY_DATASET lineage entry is type=dataset, skipped)
     """
     return {
         # Provide the same connection as the warehouse upstream test (URN identity).
@@ -6631,8 +6631,8 @@ def _get_chart_warehouse_qualified_overrides() -> Dict[str, Dict]:
                         "connectionId": _WH_CONN_ID,
                         "name": "ACME SNOWFLAKE",
                         "type": "snowflake",
-                        "account": "acme-test-snowflake",
-                        "host": "acme-test-snowflake.snowflakecomputing.com",
+                        "account": "test-account",
+                        "host": "test-account.snowflakecomputing.com",
                         "warehouse": "COMPUTE_WH",
                     }
                 ],
@@ -6725,7 +6725,7 @@ def _get_chart_warehouse_qualified_overrides() -> Dict[str, Dict]:
                         "elementId": _WH_CHART_LEGACY_SD_ELEM_ID,
                         "type": "table",
                         "name": "Legacy SD Element",
-                        "columns": ["pet_name"],
+                        "columns": ["legacy_col"],
                         "vizualizationType": "levelTable",
                     },
                 ],
@@ -6748,10 +6748,10 @@ def _get_chart_warehouse_qualified_overrides() -> Dict[str, Dict]:
                     },
                     {
                         "elementId": _WH_CHART_LEGACY_SD_ELEM_ID,
-                        "name": "pet_name",
-                        # PETS is a legacy Sigma Dataset (type=dataset in workbook lineage).
+                        "name": "legacy_col",
+                        # LEGACY_DATASET is a legacy Sigma Dataset (type=dataset in workbook lineage).
                         # type=dataset is skipped; formula falls back to self-ref.
-                        "formula": "[PETS/name]",
+                        "formula": "[LEGACY_DATASET/legacy_col]",
                     },
                 ],
                 "total": 2,
@@ -6800,7 +6800,7 @@ def _get_chart_warehouse_qualified_overrides() -> Dict[str, Dict]:
             "status_code": 404,
             "json": {},
         },
-        # Workbook-level lineage: type=table (CUSTOMERS), type=dataset (PETS, skipped),
+        # Workbook-level lineage: type=table (CUSTOMERS), type=dataset (LEGACY_DATASET, skipped),
         # type=customSQL (CUSTOM_QUERY, skipped).
         f"https://aws-api.sigmacomputing.com/v2/workbooks/{_WH_CHART_WORKBOOK_ID}/lineage": {
             "method": "GET",
@@ -6814,7 +6814,7 @@ def _get_chart_warehouse_qualified_overrides() -> Dict[str, Dict]:
                         "inodeId": _WH_INODE_ID,
                     },
                     {
-                        "name": "PETS",
+                        "name": "LEGACY_DATASET",
                         "type": "dataset",
                         "inodeId": "inode-pets-legacy",
                     },
@@ -6855,17 +6855,15 @@ def test_sigma_chart_input_fields_warehouse_qualified(
                      DM-fed — per-element SQL parser yields empty dataset_inputs.
                      Workbook lineage (type=table CUSTOMERS) qualifies it to
                      the Snowflake warehouse Dataset URN.
-      legacySdElem01: formula "[PETS/name]"
-                     workbook lineage has type=dataset PETS (skipped).
+      legacySdElem01: formula "[LEGACY_DATASET/legacy_col]"
+                     workbook lineage has type=dataset LEGACY_DATASET (skipped).
                      Falls back to self-ref.
 
     Assertions:
       - dmFedElem01.customer_id schemaFieldUrn → warehouse schemaField URN
-      - legacySdElem01.pet_name schemaFieldUrn → self-ref (chart URN)
+      - legacySdElem01.legacy_col schemaFieldUrn → self-ref (chart URN)
       - chart_input_fields_warehouse_qualified == 1
       - chart_input_fields_warehouse_qualified_via_workbook_index == 1
-      - chart_input_fields_warehouse_skipped_legacy_sd == 1
-      - chart_input_fields_warehouse_skipped_customsql == 1
       - chart_input_fields_self_ref_fallback == 1
       - No entity-level lineage changes.
     """
@@ -6893,11 +6891,7 @@ def test_sigma_chart_input_fields_warehouse_qualified(
     assert report.chart_input_fields_warehouse_qualified_via_workbook_index == 1, (
         f"expected 1 via-workbook-index; got {report.chart_input_fields_warehouse_qualified_via_workbook_index}"
     )
-    assert report.chart_input_fields_warehouse_qualified_index_built == 1
-    # Legacy SD and customSQL entries skipped
-    assert report.chart_input_fields_warehouse_skipped_legacy_sd == 1
-    assert report.chart_input_fields_warehouse_skipped_customsql == 1
-    # legacySdElem01.pet_name falls back to self-ref (PETS is type=dataset, skipped)
+    # legacySdElem01.legacy_col falls back to self-ref (LEGACY_DATASET is type=dataset, skipped)
     assert report.chart_input_fields_self_ref_fallback == 1
     # No error counters
     assert report.chart_input_fields_warehouse_index_lookup_failed == 0

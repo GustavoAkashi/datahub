@@ -1962,17 +1962,9 @@ class SigmaSource(StatefulIngestionSourceBase, TestableSource):
 
         for entry in entries:
             entry_type = entry.get("type", "")
-            if entry_type == "dataset":
-                self.reporter.chart_input_fields_warehouse_skipped_legacy_sd += 1
-                continue
-            if entry_type == "customSQL":
-                self.reporter.chart_input_fields_warehouse_skipped_customsql += 1
-                continue
             if entry_type != "table":
-                self.reporter.chart_input_fields_warehouse_skipped_other_type += 1
                 logger.debug(
-                    "Workbook %s: skipping workbook-lineage entry with unsupported "
-                    "type %r.",
+                    "Workbook %s: skipping workbook-lineage entry with type %r.",
                     workbook.workbookId,
                     entry_type,
                 )
@@ -1981,7 +1973,6 @@ class SigmaSource(StatefulIngestionSourceBase, TestableSource):
             inode_id = entry.get("inodeId") or ""
             conn_id = entry.get("connectionId") or ""
             if not inode_id or not conn_id:
-                self.reporter.chart_input_fields_warehouse_skipped_table_malformed += 1
                 continue
 
             first_attempt = inode_id not in self._files_cache
@@ -2027,6 +2018,13 @@ class SigmaSource(StatefulIngestionSourceBase, TestableSource):
                     )
                 continue
 
+            if url_id in transient_map:
+                logger.warning(
+                    "Workbook %s: two type=table lineage entries share the same "
+                    "urlId %r; the earlier entry will be overwritten.",
+                    workbook.workbookId,
+                    url_id,
+                )
             transient_map[url_id] = _WarehouseTableRef(
                 connection_id=conn_id,
                 db=parts[1],
@@ -2052,8 +2050,6 @@ class SigmaSource(StatefulIngestionSourceBase, TestableSource):
                 continue
             result.setdefault(table_name.upper(), []).append(urn)
 
-        if result:
-            self.reporter.chart_input_fields_warehouse_qualified_index_built += 1
         return result
 
     @staticmethod
@@ -2401,16 +2397,16 @@ class SigmaSource(StatefulIngestionSourceBase, TestableSource):
                 # The resolver (Step 4) returns None for ambiguous (>1 candidate) keys,
                 # so upstream_urn in wh_candidates implies a single-candidate match in
                 # practice, but the membership check is the semantically correct predicate.
-                assert resolving_ref is not None
-                wh_candidates = element_warehouse_table_index.get(
-                    resolving_ref.source.upper(), []
-                )
-                if upstream_urn in wh_candidates:
-                    self.reporter.chart_input_fields_warehouse_qualified += 1
-                    # Sub-sub-category: the workbook-level index specifically contributed
-                    # this key (it was not present in the per-element SQL-parser index).
-                    if resolving_ref.source.upper() in wb_only_warehouse_keys:
-                        self.reporter.chart_input_fields_warehouse_qualified_via_workbook_index += 1
+                # resolving_ref is always set when resolved is set (see loop above),
+                # but guard explicitly so -O optimisation doesn't hide the invariant.
+                if resolving_ref is not None:
+                    wh_candidates = element_warehouse_table_index.get(
+                        resolving_ref.source.upper(), []
+                    )
+                    if upstream_urn in wh_candidates:
+                        self.reporter.chart_input_fields_warehouse_qualified += 1
+                        if resolving_ref.source.upper() in wb_only_warehouse_keys:
+                            self.reporter.chart_input_fields_warehouse_qualified_via_workbook_index += 1
             elif all_param:
                 schema_field_urn = builder.make_schema_field_urn(chart_urn, column)
                 self.reporter.chart_input_fields_skipped_parameter += 1
@@ -2546,8 +2542,6 @@ class SigmaSource(StatefulIngestionSourceBase, TestableSource):
                 for k in wb_warehouse_table_index
                 if k not in element_warehouse_table_index
             )
-            if wb_only_warehouse_keys:
-                self.reporter.chart_input_fields_warehouse_index_supplemented += 1
 
             element_input_fields = self._build_element_input_fields(
                 element=element,

@@ -210,37 +210,24 @@ class SigmaSourceReport(StaleEntityRemovalSourceReport):
     # table entry in the merged (per-element + per-workbook) index. Sub-category
     # of chart_input_fields_resolved.
     chart_input_fields_warehouse_qualified: int = 0
-    # Resolved specifically by an entry that came from the workbook-level index
-    # (not the per-element SQL-parser index). Pure telemetry — quantifies added
-    # coverage vs. the existing SQL-parser-fed per-element path.
+    # Resolved specifically by an entry from the workbook-level index (not the
+    # per-element SQL-parser index) — quantifies the added coverage beyond what
+    # the SQL parser resolves per element.
     chart_input_fields_warehouse_qualified_via_workbook_index: int = 0
-    # One per workbook for which _build_workbook_warehouse_table_index completed
-    # with at least one resolvable type=table entry.
-    chart_input_fields_warehouse_qualified_index_built: int = 0
     # /v2/workbooks/{id}/lineage returned None (5xx / network error). 404 is
     # handled silently (workbook deleted since listing).
     chart_input_fields_warehouse_index_lookup_failed: int = 0
     # /v2/files/{inodeId} returned None for a workbook-lineage type=table inode.
-    # Separate from dm_element_warehouse_table_lookup_failed so coverage gaps
-    # are observable per surface; the underlying cache call is shared.
+    # Only incremented on first failure per inode — the /files cache is shared
+    # with the DM element path.
     chart_input_fields_warehouse_table_lookup_failed: int = 0
     # /files path didn't parse as Connection Root/<DB>/<SCHEMA>.
+    # Only incremented on first occurrence per inode — _files_path_unparseable_seen
+    # is shared with the DM element path.
     chart_input_fields_warehouse_path_unparseable: int = 0
     # connectionId not in registry, or is_mappable=False, for a workbook-lineage
     # type=table entry.
     chart_input_fields_warehouse_unknown_connection: int = 0
-    # type=dataset (legacy Sigma Dataset) workbook-lineage entry — not yet supported.
-    # Telemetry quantifies demand for future support.
-    chart_input_fields_warehouse_skipped_legacy_sd: int = 0
-    # type=customSQL workbook-lineage entry — not yet supported.
-    chart_input_fields_warehouse_skipped_customsql: int = 0
-    # type in {"element", "data-model"} or unknown — not warehouse.
-    chart_input_fields_warehouse_skipped_other_type: int = 0
-    # type=table entry missing inodeId or connectionId — malformed lineage entry.
-    chart_input_fields_warehouse_skipped_table_malformed: int = 0
-    # Workbook-level index contributed at least one new key not in the
-    # per-element index. Pure telemetry — confirms workbook index adds coverage.
-    chart_input_fields_warehouse_index_supplemented: int = 0
 
     # DM element emission / upstream resolution.
     data_model_elements_emitted: int = 0

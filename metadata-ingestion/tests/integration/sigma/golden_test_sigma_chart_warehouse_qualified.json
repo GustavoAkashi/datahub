@@ -631,9 +631,9 @@
         "json": {
             "fields": [
                 {
-                    "schemaFieldUrn": "urn:li:schemaField:(urn:li:chart:(sigma,legacySdElem01),pet_name)",
+                    "schemaFieldUrn": "urn:li:schemaField:(urn:li:chart:(sigma,legacySdElem01),legacy_col)",
                     "schemaField": {
-                        "fieldPath": "pet_name",
+                        "fieldPath": "legacy_col",
                         "nullable": false,
                         "type": {
                             "type": {
@@ -649,7 +649,7 @@
         }
     },
     "systemMetadata": {
-        "lastObserved": 1778093627325,
+        "lastObserved": 1778104952290,
         "runId": "sigma-test",
         "lastRunId": "no-run-id-provided"
     }
@@ -760,9 +760,9 @@
                     }
                 },
                 {
-                    "schemaFieldUrn": "urn:li:schemaField:(urn:li:chart:(sigma,legacySdElem01),pet_name)",
+                    "schemaFieldUrn": "urn:li:schemaField:(urn:li:chart:(sigma,legacySdElem01),legacy_col)",
                     "schemaField": {
-                        "fieldPath": "pet_name",
+                        "fieldPath": "legacy_col",
                         "nullable": false,
                         "type": {
                             "type": {
@@ -778,7 +778,7 @@
         }
     },
     "systemMetadata": {
-        "lastObserved": 1778101862172,
+        "lastObserved": 1778104952290,
         "runId": "sigma-test",
         "lastRunId": "no-run-id-provided"
     }
