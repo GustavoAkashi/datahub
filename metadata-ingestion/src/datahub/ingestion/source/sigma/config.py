@@ -205,14 +205,14 @@ class SigmaSourceReport(StaleEntityRemovalSourceReport):
     # for those workbooks may be missing columns that appear after the failure.
     column_formulas_fetch_partial: int = 0
 
-    # T4.C — workbook-lineage warehouse table index for chart formula resolution.
+    # Workbook-lineage warehouse table index for chart formula resolution.
     # A chart's inputFields[].schemaFieldUrn was resolved against a warehouse
     # table entry in the merged (per-element + per-workbook) index. Sub-category
     # of chart_input_fields_resolved.
     chart_input_fields_warehouse_qualified: int = 0
     # Resolved specifically by an entry that came from the workbook-level index
-    # (not the per-element SQL-parser index). Pure telemetry — quantifies T4.C's
-    # added coverage vs. the existing SQL-parser-fed per-element path.
+    # (not the per-element SQL-parser index). Pure telemetry — quantifies added
+    # coverage vs. the existing SQL-parser-fed per-element path.
     chart_input_fields_warehouse_qualified_via_workbook_index: int = 0
     # One per workbook for which _build_workbook_warehouse_table_index completed
     # with at least one resolvable type=table entry.
@@ -229,15 +229,15 @@ class SigmaSourceReport(StaleEntityRemovalSourceReport):
     # connectionId not in registry, or is_mappable=False, for a workbook-lineage
     # type=table entry.
     chart_input_fields_warehouse_unknown_connection: int = 0
-    # type=dataset (legacy SD) workbook-lineage entry — T4.E parked.
-    # Telemetry quantifies unmet demand for T4.E reactivation.
+    # type=dataset (legacy Sigma Dataset) workbook-lineage entry — not yet supported.
+    # Telemetry quantifies demand for future support.
     chart_input_fields_warehouse_skipped_legacy_sd: int = 0
-    # type=customSQL workbook-lineage entry — T4.F territory.
+    # type=customSQL workbook-lineage entry — not yet supported.
     chart_input_fields_warehouse_skipped_customsql: int = 0
     # type in {"element", "data-model"} or unknown — not warehouse.
     chart_input_fields_warehouse_skipped_other_type: int = 0
     # Workbook-level index contributed at least one new key not in the
-    # per-element index. Pure telemetry — confirms T4.C is adding coverage.
+    # per-element index. Pure telemetry — confirms workbook index adds coverage.
     chart_input_fields_warehouse_index_supplemented: int = 0
 
     # DM element emission / upstream resolution.

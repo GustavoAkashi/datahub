@@ -1,15 +1,14 @@
-"""Unit tests for T4.C — workbook-lineage warehouse table index for chart formula
-resolution.
+"""Unit tests for workbook-lineage warehouse table index for chart formula resolution.
 
 Coverage:
   - _build_workbook_warehouse_table_index: happy path, /lineage failure, /files failure,
     path unparseable, unknown connection, is_mappable=False, skip type variants,
-    cache reuse with T4.B DM path
+    cache reuse with DM warehouse upstream path
   - _merge_warehouse_table_indices: new keys, conflict resolution, empty inputs
   - _build_element_input_fields: warehouse-qualified counter, via_workbook_index
     counter, per-element wins on conflict
-  - test_urn_identity_with_t4b: T4.C and T4.B produce byte-equal Dataset URNs for
-    the same fixture inode (critical guard against orphan schemaField URNs)
+  - URN identity: DM element and workbook-lineage paths produce byte-equal Dataset URNs
+    for the same inode (guard against orphan schemaField URNs)
 
 Counters verified:
   chart_input_fields_warehouse_qualified
@@ -49,17 +48,17 @@ from datahub.ingestion.source.sigma.sigma_api import SigmaAPI
 # Shared fixtures
 # ---------------------------------------------------------------------------
 
-_SNOWFLAKE_CONN_ID = "conn-sf-t4c"
+_SNOWFLAKE_CONN_ID = "conn-sf-001"
 _SNOWFLAKE_CONN_RECORD = SigmaConnectionRecord(
     connection_id=_SNOWFLAKE_CONN_ID,
-    name="Prod Snowflake (T4.C fixture)",
+    name="Prod Snowflake",
     sigma_type="snowflake",
     datahub_platform="snowflake",
     host="acme.snowflakecomputing.com",
     account="acme",
     is_mappable=True,
 )
-_UNMAPPABLE_CONN_ID = "conn-oracle-t4c"
+_UNMAPPABLE_CONN_ID = "conn-oracle-001"
 _UNMAPPABLE_CONN_RECORD = SigmaConnectionRecord(
     connection_id=_UNMAPPABLE_CONN_ID,
     name="Oracle (unmappable)",
@@ -101,7 +100,7 @@ def _make_source(
     config = SigmaSourceConfig.model_validate(
         {"client_id": "test", "client_secret": "test"}
     )
-    ctx = PipelineContext(run_id="t4c-unit")
+    ctx = PipelineContext(run_id="sigma-wh-index-unit")
     with patch.object(SigmaAPI, "_generate_token"):
         source = SigmaSource(config=config, ctx=ctx)
 
@@ -405,8 +404,8 @@ class TestBuildWorkbookWarehouseTableIndex:
         assert source.reporter.chart_input_fields_warehouse_skipped_other_type == 1
 
     def test_cache_reuse_with_t4b_dm_path(self):
-        """An inode already populated by T4.B (DM lineage) is reused by T4.C
-        without an extra /files call."""
+        """An inode already populated by DM lineage processing is reused by
+        the workbook-lineage path without an extra /files call."""
         source = _make_source()
         dm = SigmaDataModel(
             dataModelId="dm-test-uuid",
@@ -423,10 +422,10 @@ class TestBuildWorkbookWarehouseTableIndex:
             "get_file_metadata",
             return_value=_GOOD_FILES_RESPONSE,
         ) as mock_get:
-            # T4.B path: populate the cache via _build_dm_warehouse_url_id_map
+            # DM path: populate the cache via _build_dm_warehouse_url_id_map
             source._build_dm_warehouse_url_id_map(dm)
             assert _INODE_ID in source._files_cache
-            # T4.C path: reuses the cache
+            # Workbook-lineage path: reuses the cache
             with patch.object(
                 source.sigma_api,
                 "get_workbook_lineage",
@@ -489,7 +488,7 @@ class TestBuildElementInputFieldsWarehouseCounters:
         element: Element,
         element_warehouse_table_index: Dict[str, List[str]],
         wb_only_warehouse_keys: set,
-    ):
+    ) -> List:
         import datahub.emitter.mce_builder as builder
 
         chart_urn = builder.make_chart_urn(
@@ -609,20 +608,19 @@ class TestBuildElementInputFieldsWarehouseCounters:
 
 
 # ---------------------------------------------------------------------------
-# Tests: URN identity between T4.B and T4.C (CRITICAL)
+# Tests: URN identity between DM element and workbook-lineage paths (CRITICAL)
 # ---------------------------------------------------------------------------
 
 
-class TestUrnIdentityWithT4B:
-    def test_urn_identity_with_t4b(self):
-        """T4.C's warehouse Dataset URN must equal T4.B's entity-level URN for
-        the same fixture inode. Mismatched URN bases produce orphan schemaField
-        URNs (V3 schemaFieldExists gate; T1.9 lesson).
+class TestUrnIdentityWarehouseIndex:
+    def test_urn_identity_dm_and_workbook_paths(self):
+        """The warehouse Dataset URN from the workbook-lineage path must equal
+        the entity-level URN from the DM element path for the same inode.
+        Mismatched URN bases produce orphan schemaField URNs.
         """
         source = _make_source()
 
-        # T4.B path: build the url_id → _WarehouseTableRef map from DM lineage
-        # then resolve to a Dataset URN.
+        # DM element path: build the url_id → _WarehouseTableRef map and resolve.
         dm = SigmaDataModel(
             dataModelId="dm-identity-test",
             name="Identity DM",
@@ -639,26 +637,30 @@ class TestUrnIdentityWithT4B:
             "get_file_metadata",
             return_value=_GOOD_FILES_RESPONSE,
         ):
-            # T4.B
             url_id_map = source._build_dm_warehouse_url_id_map(dm)
-            t4b_urn = source._resolve_dm_element_warehouse_upstream(
+            dm_urn = source._resolve_dm_element_warehouse_upstream(
                 url_id_suffix=_URL_ID,
                 warehouse_map=url_id_map,
             )
-            # T4.C (cache already populated by T4.B call above)
+            # Workbook-lineage path (cache already populated by DM call above)
             with patch.object(
                 source.sigma_api,
                 "get_workbook_lineage",
                 return_value=[_WB_LINEAGE_TYPE_TABLE_ENTRY],
             ):
-                t4c_index = source._build_workbook_warehouse_table_index(wb)
+                wb_index = source._build_workbook_warehouse_table_index(wb)
 
-        assert t4b_urn is not None, "T4.B must produce a non-None URN for this fixture"
-        t4c_urn = (t4c_index.get(_TABLE_NAME.upper()) or [None])[0]
-        assert t4c_urn is not None, "T4.C must produce a non-None URN for this fixture"
-        assert t4b_urn == t4c_urn, (
-            f"URN identity broken: T4.B produced {t4b_urn!r} but T4.C produced {t4c_urn!r}. "
-            "Mismatched URN bases cause orphan schemaField URNs under the V3 schemaFieldExists gate."
+        assert dm_urn is not None, (
+            "DM element path must produce a non-None URN for this fixture"
+        )
+        wb_urns = wb_index.get(_TABLE_NAME.upper()) or []
+        wb_urn = wb_urns[0] if wb_urns else None
+        assert wb_urn is not None, (
+            "Workbook-lineage path must produce a non-None URN for this fixture"
+        )
+        assert dm_urn == wb_urn, (
+            f"URN identity broken: DM path produced {dm_urn!r} but workbook-lineage path "
+            f"produced {wb_urn!r}. Mismatched URN bases cause orphan schemaField URNs."
         )
 
     def test_urn_identity_with_connection_override(self):
@@ -676,7 +678,7 @@ class TestUrnIdentityWithT4B:
                 },
             }
         )
-        ctx = PipelineContext(run_id="t4c-unit-override")
+        ctx = PipelineContext(run_id="sigma-wh-index-override")
         with patch.object(SigmaAPI, "_generate_token"):
             source = SigmaSource(config=config, ctx=ctx)
         source.connection_registry = SigmaConnectionRegistry(
@@ -700,7 +702,7 @@ class TestUrnIdentityWithT4B:
             return_value=_GOOD_FILES_RESPONSE,
         ):
             url_id_map = source._build_dm_warehouse_url_id_map(dm)
-            t4b_urn = source._resolve_dm_element_warehouse_upstream(
+            dm_urn = source._resolve_dm_element_warehouse_upstream(
                 url_id_suffix=_URL_ID,
                 warehouse_map=url_id_map,
             )
@@ -709,9 +711,10 @@ class TestUrnIdentityWithT4B:
                 "get_workbook_lineage",
                 return_value=[_WB_LINEAGE_TYPE_TABLE_ENTRY],
             ):
-                t4c_index = source._build_workbook_warehouse_table_index(wb)
+                wb_index = source._build_workbook_warehouse_table_index(wb)
 
-        assert t4b_urn is not None
-        t4c_urn = (t4c_index.get(_TABLE_NAME.upper()) or [None])[0]
-        assert t4c_urn is not None
-        assert t4b_urn == t4c_urn
+        assert dm_urn is not None
+        wb_urns = wb_index.get(_TABLE_NAME.upper()) or []
+        wb_urn = wb_urns[0] if wb_urns else None
+        assert wb_urn is not None
+        assert dm_urn == wb_urn

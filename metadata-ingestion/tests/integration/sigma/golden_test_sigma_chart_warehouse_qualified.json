@@ -305,15 +305,15 @@
                 "path": "Acryl Data",
                 "latestVersion": "1"
             },
-            "externalUrl": "https://app.sigmacomputing.com/acryldata/workbook/T4C-WB-URL-ID",
-            "title": "T4C Workbook",
+            "externalUrl": "https://app.sigmacomputing.com/acryldata/workbook/ChartWh-WB-URL-ID",
+            "title": "Chart Warehouse Workbook",
             "description": "",
             "charts": [],
             "datasets": [],
             "dashboards": [
                 {
                     "sourceUrn": "urn:li:dashboard:(sigma,c4c4c4c4-0000-0000-0000-000000000001)",
-                    "destinationUrn": "urn:li:dashboard:(sigma,t4c-page-01)"
+                    "destinationUrn": "urn:li:dashboard:(sigma,chart-wh-page-01)"
                 }
             ],
             "lastModified": {
@@ -329,7 +329,7 @@
         }
     },
     "systemMetadata": {
-        "lastObserved": 1778093627321,
+        "lastObserved": 1778101862169,
         "runId": "sigma-test",
         "lastRunId": "no-run-id-provided"
     }
@@ -381,20 +381,20 @@
                     "urn": "urn:li:container:46c912b7a3f62c8e3269e559648c4b2f"
                 },
                 {
-                    "id": "T4C Workbook"
+                    "id": "Chart Warehouse Workbook"
                 }
             ]
         }
     },
     "systemMetadata": {
-        "lastObserved": 1778093627322,
+        "lastObserved": 1778101862169,
         "runId": "sigma-test",
         "lastRunId": "no-run-id-provided"
     }
 },
 {
     "entityType": "dashboard",
-    "entityUrn": "urn:li:dashboard:(sigma,t4c-page-01)",
+    "entityUrn": "urn:li:dashboard:(sigma,chart-wh-page-01)",
     "changeType": "UPSERT",
     "aspectName": "status",
     "aspect": {
@@ -403,14 +403,30 @@
         }
     },
     "systemMetadata": {
-        "lastObserved": 1778093627322,
+        "lastObserved": 1778101862170,
+        "runId": "sigma-test",
+        "lastRunId": "no-run-id-provided"
+    }
+},
+{
+    "entityType": "chart",
+    "entityUrn": "urn:li:chart:(sigma,dmFedElem01)",
+    "changeType": "UPSERT",
+    "aspectName": "status",
+    "aspect": {
+        "json": {
+            "removed": false
+        }
+    },
+    "systemMetadata": {
+        "lastObserved": 1778093627323,
         "runId": "sigma-test",
         "lastRunId": "no-run-id-provided"
     }
 },
 {
     "entityType": "dashboard",
-    "entityUrn": "urn:li:dashboard:(sigma,t4c-page-01)",
+    "entityUrn": "urn:li:dashboard:(sigma,chart-wh-page-01)",
     "changeType": "UPSERT",
     "aspectName": "dashboardInfo",
     "aspect": {
@@ -418,7 +434,7 @@
             "customProperties": {
                 "ElementsCount": "2"
             },
-            "title": "T4C Page",
+            "title": "Chart Warehouse Page",
             "description": "",
             "charts": [
                 "urn:li:chart:(sigma,dmFedElem01)",
@@ -439,47 +455,7 @@
         }
     },
     "systemMetadata": {
-        "lastObserved": 1778093627323,
-        "runId": "sigma-test",
-        "lastRunId": "no-run-id-provided"
-    }
-},
-{
-    "entityType": "dashboard",
-    "entityUrn": "urn:li:dashboard:(sigma,t4c-page-01)",
-    "changeType": "UPSERT",
-    "aspectName": "browsePathsV2",
-    "aspect": {
-        "json": {
-            "path": [
-                {
-                    "id": "urn:li:container:46c912b7a3f62c8e3269e559648c4b2f",
-                    "urn": "urn:li:container:46c912b7a3f62c8e3269e559648c4b2f"
-                },
-                {
-                    "id": "T4C Workbook"
-                }
-            ]
-        }
-    },
-    "systemMetadata": {
-        "lastObserved": 1778093627323,
-        "runId": "sigma-test",
-        "lastRunId": "no-run-id-provided"
-    }
-},
-{
-    "entityType": "chart",
-    "entityUrn": "urn:li:chart:(sigma,dmFedElem01)",
-    "changeType": "UPSERT",
-    "aspectName": "status",
-    "aspect": {
-        "json": {
-            "removed": false
-        }
-    },
-    "systemMetadata": {
-        "lastObserved": 1778093627323,
+        "lastObserved": 1778101862170,
         "runId": "sigma-test",
         "lastRunId": "no-run-id-provided"
     }
@@ -495,7 +471,7 @@
                 "VizualizationType": "levelTable",
                 "type": "table"
             },
-            "externalUrl": "https://app.sigmacomputing.com/acryldata/workbook/T4C-WB-URL-ID?:nodeId=dmFedElem01&:fullScreen=true",
+            "externalUrl": "https://app.sigmacomputing.com/acryldata/workbook/ChartWh-WB-URL-ID?:nodeId=dmFedElem01&:fullScreen=true",
             "title": "DM-fed Element",
             "description": "",
             "lastModified": {
@@ -512,7 +488,31 @@
         }
     },
     "systemMetadata": {
-        "lastObserved": 1778093627323,
+        "lastObserved": 1778101862171,
+        "runId": "sigma-test",
+        "lastRunId": "no-run-id-provided"
+    }
+},
+{
+    "entityType": "dashboard",
+    "entityUrn": "urn:li:dashboard:(sigma,chart-wh-page-01)",
+    "changeType": "UPSERT",
+    "aspectName": "browsePathsV2",
+    "aspect": {
+        "json": {
+            "path": [
+                {
+                    "id": "urn:li:container:46c912b7a3f62c8e3269e559648c4b2f",
+                    "urn": "urn:li:container:46c912b7a3f62c8e3269e559648c4b2f"
+                },
+                {
+                    "id": "Chart Warehouse Workbook"
+                }
+            ]
+        }
+    },
+    "systemMetadata": {
+        "lastObserved": 1778101862170,
         "runId": "sigma-test",
         "lastRunId": "no-run-id-provided"
     }
@@ -562,13 +562,13 @@
                     "urn": "urn:li:container:46c912b7a3f62c8e3269e559648c4b2f"
                 },
                 {
-                    "id": "T4C Workbook"
+                    "id": "Chart Warehouse Workbook"
                 }
             ]
         }
     },
     "systemMetadata": {
-        "lastObserved": 1778093627324,
+        "lastObserved": 1778101862171,
         "runId": "sigma-test",
         "lastRunId": "no-run-id-provided"
     }
@@ -600,7 +600,7 @@
                 "VizualizationType": "levelTable",
                 "type": "table"
             },
-            "externalUrl": "https://app.sigmacomputing.com/acryldata/workbook/T4C-WB-URL-ID?:nodeId=legacySdElem01&:fullScreen=true",
+            "externalUrl": "https://app.sigmacomputing.com/acryldata/workbook/ChartWh-WB-URL-ID?:nodeId=legacySdElem01&:fullScreen=true",
             "title": "Legacy SD Element",
             "description": "",
             "lastModified": {
@@ -617,7 +617,7 @@
         }
     },
     "systemMetadata": {
-        "lastObserved": 1778093627324,
+        "lastObserved": 1778101862172,
         "runId": "sigma-test",
         "lastRunId": "no-run-id-provided"
     }
@@ -667,60 +667,13 @@
                     "urn": "urn:li:container:46c912b7a3f62c8e3269e559648c4b2f"
                 },
                 {
-                    "id": "T4C Workbook"
+                    "id": "Chart Warehouse Workbook"
                 }
             ]
         }
     },
     "systemMetadata": {
-        "lastObserved": 1778093627325,
-        "runId": "sigma-test",
-        "lastRunId": "no-run-id-provided"
-    }
-},
-{
-    "entityType": "dashboard",
-    "entityUrn": "urn:li:dashboard:(sigma,t4c-page-01)",
-    "changeType": "UPSERT",
-    "aspectName": "inputFields",
-    "aspect": {
-        "json": {
-            "fields": [
-                {
-                    "schemaFieldUrn": "urn:li:schemaField:(urn:li:dataset:(urn:li:dataPlatform:snowflake,warehouse_coffee_company.public.customers,PROD),customer_id)",
-                    "schemaField": {
-                        "fieldPath": "customer_id",
-                        "nullable": false,
-                        "type": {
-                            "type": {
-                                "com.linkedin.schema.StringType": {}
-                            }
-                        },
-                        "nativeDataType": "String",
-                        "recursive": false,
-                        "isPartOfKey": false
-                    }
-                },
-                {
-                    "schemaFieldUrn": "urn:li:schemaField:(urn:li:chart:(sigma,legacySdElem01),pet_name)",
-                    "schemaField": {
-                        "fieldPath": "pet_name",
-                        "nullable": false,
-                        "type": {
-                            "type": {
-                                "com.linkedin.schema.StringType": {}
-                            }
-                        },
-                        "nativeDataType": "String",
-                        "recursive": false,
-                        "isPartOfKey": false
-                    }
-                }
-            ]
-        }
-    },
-    "systemMetadata": {
-        "lastObserved": 1778093627325,
+        "lastObserved": 1778101862172,
         "runId": "sigma-test",
         "lastRunId": "no-run-id-provided"
     }
@@ -779,6 +732,53 @@
     },
     "systemMetadata": {
         "lastObserved": 1778093627326,
+        "runId": "sigma-test",
+        "lastRunId": "no-run-id-provided"
+    }
+},
+{
+    "entityType": "dashboard",
+    "entityUrn": "urn:li:dashboard:(sigma,chart-wh-page-01)",
+    "changeType": "UPSERT",
+    "aspectName": "inputFields",
+    "aspect": {
+        "json": {
+            "fields": [
+                {
+                    "schemaFieldUrn": "urn:li:schemaField:(urn:li:dataset:(urn:li:dataPlatform:snowflake,warehouse_coffee_company.public.customers,PROD),customer_id)",
+                    "schemaField": {
+                        "fieldPath": "customer_id",
+                        "nullable": false,
+                        "type": {
+                            "type": {
+                                "com.linkedin.schema.StringType": {}
+                            }
+                        },
+                        "nativeDataType": "String",
+                        "recursive": false,
+                        "isPartOfKey": false
+                    }
+                },
+                {
+                    "schemaFieldUrn": "urn:li:schemaField:(urn:li:chart:(sigma,legacySdElem01),pet_name)",
+                    "schemaField": {
+                        "fieldPath": "pet_name",
+                        "nullable": false,
+                        "type": {
+                            "type": {
+                                "com.linkedin.schema.StringType": {}
+                            }
+                        },
+                        "nativeDataType": "String",
+                        "recursive": false,
+                        "isPartOfKey": false
+                    }
+                }
+            ]
+        }
+    },
+    "systemMetadata": {
+        "lastObserved": 1778101862172,
         "runId": "sigma-test",
         "lastRunId": "no-run-id-provided"
     }

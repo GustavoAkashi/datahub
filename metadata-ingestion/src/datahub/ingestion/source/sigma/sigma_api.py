@@ -1190,7 +1190,7 @@ class SigmaAPI:
         Returned entries each have at minimum ``type``, ``name``,
         ``connectionId``, ``inodeId`` for table/dataset/customSQL entries.
         Element entries do not have ``connectionId`` or ``inodeId`` and are
-        filtered out by the caller (T4.C only consumes type=table entries;
+        filtered out by the caller (only type=table entries are consumed;
         type=dataset/customSQL/element are explicitly skipped).
 
         Error handling: 404 is treated as a silent None (workbook deleted

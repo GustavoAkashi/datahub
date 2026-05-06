@@ -1,6 +1,6 @@
 import logging
 from dataclasses import dataclass
-from typing import Any, Dict, Iterable, List, Literal, Optional, Set, Tuple
+from typing import Any, Dict, FrozenSet, Iterable, List, Literal, Optional, Set, Tuple
 
 import datahub.emitter.mce_builder as builder
 from datahub.configuration.common import ConfigurationError
@@ -1943,8 +1943,9 @@ class SigmaSource(StatefulIngestionSourceBase, TestableSource):
         index in _gen_elements_workunit before passing to _resolve_chart_formula_upstream.
 
         Reuses _files_cache, _files_path_unparseable_seen, and
-        _resolve_dm_element_warehouse_upstream verbatim — URN identity with T4.B
-        is guaranteed because the same construction path is used.
+        _resolve_dm_element_warehouse_upstream verbatim — URN identity with the
+        DM element warehouse upstream path is guaranteed because the same
+        construction path is used.
         """
         result: Dict[str, List[str]] = {}
         entries = self.sigma_api.get_workbook_lineage(workbook.workbookId)
@@ -1954,7 +1955,8 @@ class SigmaSource(StatefulIngestionSourceBase, TestableSource):
 
         # Build a transient urlId → _WarehouseTableRef map from type=table entries,
         # then resolve each to a Dataset URN via _resolve_dm_element_warehouse_upstream
-        # so the URN is byte-equal to T4.B's entity-level URN for the same table.
+        # so the URN is byte-equal to the entity-level warehouse Dataset URN for the
+        # same table.
         transient_map: Dict[str, _WarehouseTableRef] = {}
         url_id_to_table_name: Dict[str, str] = {}
 
@@ -2327,7 +2329,7 @@ class SigmaSource(StatefulIngestionSourceBase, TestableSource):
         wb_element_index: Dict[str, List[Element]],
         element_warehouse_table_index: Dict[str, List[str]],
         elementId_to_chart_urn: Dict[str, str],
-        wb_only_warehouse_keys: Set[str] = frozenset(),
+        wb_only_warehouse_keys: FrozenSet[str] = frozenset(),
     ) -> List[InputFieldClass]:
         """Emit exactly one InputField per chart column.
 
@@ -2402,15 +2404,6 @@ class SigmaSource(StatefulIngestionSourceBase, TestableSource):
                     # this key (it was not present in the per-element SQL-parser index).
                     if resolving_ref.source.upper() in wb_only_warehouse_keys:
                         self.reporter.chart_input_fields_warehouse_qualified_via_workbook_index += 1
-                        logger.debug(
-                            "T4.C: chart %s column %r resolved via workbook-lineage index: "
-                            "[%s/%s] -> %s",
-                            chart_urn,
-                            column,
-                            resolving_ref.source,
-                            resolving_ref.column,
-                            upstream_urn,
-                        )
             elif all_param:
                 schema_field_urn = builder.make_schema_field_urn(chart_urn, column)
                 self.reporter.chart_input_fields_skipped_parameter += 1
@@ -2534,14 +2527,14 @@ class SigmaSource(StatefulIngestionSourceBase, TestableSource):
             element_warehouse_table_index = self._build_element_warehouse_table_index(
                 dataset_inputs
             )
-            # Merge per-element (SQL-parser) index with per-workbook (T4.C) index.
+            # Merge per-element (SQL-parser) index with per-workbook index.
             # Per-element entries take precedence on key conflict — the SQL parser
             # attributes tables specifically to this chart's own data path.
             merged_warehouse_table_index = self._merge_warehouse_table_indices(
                 element_warehouse_table_index,
                 wb_warehouse_table_index,
             )
-            wb_only_warehouse_keys: Set[str] = frozenset(
+            wb_only_warehouse_keys: FrozenSet[str] = frozenset(
                 k
                 for k in wb_warehouse_table_index
                 if k not in element_warehouse_table_index
@@ -2587,7 +2580,7 @@ class SigmaSource(StatefulIngestionSourceBase, TestableSource):
             for element in page.elements
         }
         wb_element_index = self._build_workbook_element_index(workbook)
-        # Build the workbook-level warehouse-table index once per workbook (T4.C).
+        # Build the workbook-level warehouse-table index once per workbook.
         # Merged with the per-element SQL-parser index inside _gen_elements_workunit.
         wb_warehouse_table_index = self._build_workbook_warehouse_table_index(workbook)
 

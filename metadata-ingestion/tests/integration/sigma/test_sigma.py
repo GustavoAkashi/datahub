@@ -422,7 +422,7 @@ def register_mock_api(request_mock: Any, override_data: Optional[dict] = None) -
         },
     }
 
-    # Default workbook lineage — returns empty entries so T4.C's
+    # Default workbook lineage — returns empty entries so
     # _build_workbook_warehouse_table_index produces an empty index and existing
     # tests are unaffected. Tests that exercise warehouse-qualified chart
     # InputFields override this via override_data.
@@ -6587,31 +6587,32 @@ def test_sigma_ingest_data_models_warehouse_upstream(
 
 
 # ---------------------------------------------------------------------------
-# T4.C — chart inputFields warehouse-qualified via workbook lineage
+# Chart inputFields warehouse-qualified via workbook lineage
 # ---------------------------------------------------------------------------
 
-# Reuse the same warehouse fixture IDs from the T4.B test so the URN identity
-# invariant is exercisable: same inode → same Dataset URN from both paths.
-_T4C_WORKBOOK_ID = "c4c4c4c4-0000-0000-0000-000000000001"
-_T4C_PAGE_ID = "t4c-page-01"
-_T4C_DM_FED_ELEM_ID = "dmFedElem01"
-_T4C_LEGACY_SD_ELEM_ID = "legacySdElem01"
+# Reuse the same warehouse fixture IDs from the warehouse upstream test so the
+# URN identity invariant is exercisable: same inode → same Dataset URN from
+# both the DM element path and the workbook-lineage path.
+_WH_CHART_WORKBOOK_ID = "c4c4c4c4-0000-0000-0000-000000000001"
+_WH_CHART_PAGE_ID = "chart-wh-page-01"
+_WH_CHART_DM_FED_ELEM_ID = "dmFedElem01"
+_WH_CHART_LEGACY_SD_ELEM_ID = "legacySdElem01"
 
 
-def _get_t4c_chart_warehouse_overrides() -> Dict[str, Dict]:
-    """Fixture overrides for the T4.C chart warehouse-qualified InputFields test.
+def _get_chart_warehouse_qualified_overrides() -> Dict[str, Dict]:
+    """Fixture overrides for the chart warehouse-qualified InputFields test.
 
     Topology:
-      Workbook c4c4c4c4-... / page t4c-page-01
+      Workbook _WH_CHART_WORKBOOK_ID / page _WH_CHART_PAGE_ID
         dmFedElem01 : column "customer_id" formula "[CUSTOMERS/customer_id]"
                       DM-fed (no SQL query) — resolved via workbook lineage
         legacySdElem01: column "pet_name" formula "[PETS/name]"
                       legacy SD lineage entry (type=dataset) — skipped, self-ref
 
       Workbook lineage /v2/workbooks/{id}/lineage:
-        type=table  CUSTOMERS   → same inode/connection as T4.B (_WH_INODE_ID / _WH_CONN_ID)
-        type=dataset PETS       → skipped (T4.E parked)
-        type=customSQL CUSTOM   → skipped (T4.F territory)
+        type=table  CUSTOMERS   → same inode/connection as warehouse upstream test
+        type=dataset PETS       → skipped (legacy Sigma Dataset, not yet supported)
+        type=customSQL CUSTOM   → skipped (not yet supported)
 
       /files/{_WH_INODE_ID} → Connection Root/WAREHOUSE_COFFEE_COMPANY/PUBLIC (CUSTOMERS)
 
@@ -6620,7 +6621,7 @@ def _get_t4c_chart_warehouse_overrides() -> Dict[str, Dict]:
         legacySdElem01.pet_name  → self-ref (PETS lineage entry is type=dataset, skipped)
     """
     return {
-        # Provide the same connection as T4.B so URN identity is exercisable.
+        # Provide the same connection as the warehouse upstream test (URN identity).
         "https://aws-api.sigmacomputing.com/v2/connections": {
             "method": "GET",
             "status_code": 200,
@@ -6656,15 +6657,15 @@ def _get_t4c_chart_warehouse_overrides() -> Dict[str, Dict]:
             "json": {
                 "entries": [
                     {
-                        "workbookId": _T4C_WORKBOOK_ID,
-                        "workbookUrlId": "T4C-WB-URL-ID",
-                        "ownerId": "owner-t4c",
-                        "createdBy": "owner-t4c",
-                        "updatedBy": "owner-t4c",
+                        "workbookId": _WH_CHART_WORKBOOK_ID,
+                        "workbookUrlId": "ChartWh-WB-URL-ID",
+                        "ownerId": "owner-wh-chart",
+                        "createdBy": "owner-wh-chart",
+                        "updatedBy": "owner-wh-chart",
                         "createdAt": "2026-05-06T00:00:00.000Z",
                         "updatedAt": "2026-05-06T00:00:00.000Z",
-                        "name": "T4C Workbook",
-                        "url": "https://app.sigmacomputing.com/acryldata/workbook/T4C-WB-URL-ID",
+                        "name": "Chart Warehouse Workbook",
+                        "url": "https://app.sigmacomputing.com/acryldata/workbook/ChartWh-WB-URL-ID",
                         "path": "Acryl Data",
                         "latestVersion": 1,
                         "isArchived": False,
@@ -6681,9 +6682,9 @@ def _get_t4c_chart_warehouse_overrides() -> Dict[str, Dict]:
             "json": {
                 "entries": [
                     {
-                        "id": _T4C_WORKBOOK_ID,
-                        "urlId": "T4C-WB-URL-ID",
-                        "name": "T4C Workbook",
+                        "id": _WH_CHART_WORKBOOK_ID,
+                        "urlId": "ChartWh-WB-URL-ID",
+                        "name": "Chart Warehouse Workbook",
                         "type": "workbook",
                         "parentId": _WH_WORKSPACE_ID,
                         "parentUrlId": "1UGFyEQCHqwPfQoAec3xJ9",
@@ -6697,29 +6698,31 @@ def _get_t4c_chart_warehouse_overrides() -> Dict[str, Dict]:
                 "nextPage": None,
             },
         },
-        f"https://aws-api.sigmacomputing.com/v2/workbooks/{_T4C_WORKBOOK_ID}/pages": {
+        f"https://aws-api.sigmacomputing.com/v2/workbooks/{_WH_CHART_WORKBOOK_ID}/pages": {
             "method": "GET",
             "status_code": 200,
             "json": {
-                "entries": [{"pageId": _T4C_PAGE_ID, "name": "T4C Page"}],
+                "entries": [
+                    {"pageId": _WH_CHART_PAGE_ID, "name": "Chart Warehouse Page"}
+                ],
                 "total": 1,
                 "nextPage": None,
             },
         },
-        f"https://aws-api.sigmacomputing.com/v2/workbooks/{_T4C_WORKBOOK_ID}/pages/{_T4C_PAGE_ID}/elements": {
+        f"https://aws-api.sigmacomputing.com/v2/workbooks/{_WH_CHART_WORKBOOK_ID}/pages/{_WH_CHART_PAGE_ID}/elements": {
             "method": "GET",
             "status_code": 200,
             "json": {
                 "entries": [
                     {
-                        "elementId": _T4C_DM_FED_ELEM_ID,
+                        "elementId": _WH_CHART_DM_FED_ELEM_ID,
                         "type": "table",
                         "name": "DM-fed Element",
                         "columns": ["customer_id"],
                         "vizualizationType": "levelTable",
                     },
                     {
-                        "elementId": _T4C_LEGACY_SD_ELEM_ID,
+                        "elementId": _WH_CHART_LEGACY_SD_ELEM_ID,
                         "type": "table",
                         "name": "Legacy SD Element",
                         "columns": ["pet_name"],
@@ -6730,24 +6733,24 @@ def _get_t4c_chart_warehouse_overrides() -> Dict[str, Dict]:
                 "nextPage": None,
             },
         },
-        f"https://aws-api.sigmacomputing.com/v2/workbooks/{_T4C_WORKBOOK_ID}/columns": {
+        f"https://aws-api.sigmacomputing.com/v2/workbooks/{_WH_CHART_WORKBOOK_ID}/columns": {
             "method": "GET",
             "status_code": 200,
             "json": {
                 "entries": [
                     {
-                        "elementId": _T4C_DM_FED_ELEM_ID,
+                        "elementId": _WH_CHART_DM_FED_ELEM_ID,
                         "name": "customer_id",
                         # Formula references warehouse table by short name. DM-fed chart
-                        # has no SQL query, so dataset_inputs is empty. T4.C's workbook
+                        # has no SQL query, so dataset_inputs is empty. Workbook
                         # lineage index provides the resolution.
                         "formula": "[CUSTOMERS/customer_id]",
                     },
                     {
-                        "elementId": _T4C_LEGACY_SD_ELEM_ID,
+                        "elementId": _WH_CHART_LEGACY_SD_ELEM_ID,
                         "name": "pet_name",
                         # PETS is a legacy Sigma Dataset (type=dataset in workbook lineage).
-                        # T4.C skips it; formula falls back to self-ref.
+                        # type=dataset is skipped; formula falls back to self-ref.
                         "formula": "[PETS/name]",
                     },
                 ],
@@ -6756,14 +6759,14 @@ def _get_t4c_chart_warehouse_overrides() -> Dict[str, Dict]:
             },
         },
         # DM-fed element: no SQL query, no intra-workbook upstreams.
-        f"https://aws-api.sigmacomputing.com/v2/workbooks/{_T4C_WORKBOOK_ID}/lineage/elements/{_T4C_DM_FED_ELEM_ID}": {
+        f"https://aws-api.sigmacomputing.com/v2/workbooks/{_WH_CHART_WORKBOOK_ID}/lineage/elements/{_WH_CHART_DM_FED_ELEM_ID}": {
             "method": "GET",
             "status_code": 200,
             "json": {
                 "dependencies": {
                     "tgt_dmfed": {
                         "nodeId": "tgt_dmfed",
-                        "elementId": _T4C_DM_FED_ELEM_ID,
+                        "elementId": _WH_CHART_DM_FED_ELEM_ID,
                         "name": "DM-fed Element",
                         "type": "sheet",
                     }
@@ -6771,14 +6774,14 @@ def _get_t4c_chart_warehouse_overrides() -> Dict[str, Dict]:
                 "edges": [],
             },
         },
-        f"https://aws-api.sigmacomputing.com/v2/workbooks/{_T4C_WORKBOOK_ID}/lineage/elements/{_T4C_LEGACY_SD_ELEM_ID}": {
+        f"https://aws-api.sigmacomputing.com/v2/workbooks/{_WH_CHART_WORKBOOK_ID}/lineage/elements/{_WH_CHART_LEGACY_SD_ELEM_ID}": {
             "method": "GET",
             "status_code": 200,
             "json": {
                 "dependencies": {
                     "tgt_legacysd": {
                         "nodeId": "tgt_legacysd",
-                        "elementId": _T4C_LEGACY_SD_ELEM_ID,
+                        "elementId": _WH_CHART_LEGACY_SD_ELEM_ID,
                         "name": "Legacy SD Element",
                         "type": "sheet",
                     }
@@ -6787,19 +6790,19 @@ def _get_t4c_chart_warehouse_overrides() -> Dict[str, Dict]:
             },
         },
         # No SQL queries (DM-fed charts don't have parseable SQL).
-        f"https://aws-api.sigmacomputing.com/v2/workbooks/{_T4C_WORKBOOK_ID}/elements/{_T4C_DM_FED_ELEM_ID}/query": {
+        f"https://aws-api.sigmacomputing.com/v2/workbooks/{_WH_CHART_WORKBOOK_ID}/elements/{_WH_CHART_DM_FED_ELEM_ID}/query": {
             "method": "GET",
             "status_code": 404,
             "json": {},
         },
-        f"https://aws-api.sigmacomputing.com/v2/workbooks/{_T4C_WORKBOOK_ID}/elements/{_T4C_LEGACY_SD_ELEM_ID}/query": {
+        f"https://aws-api.sigmacomputing.com/v2/workbooks/{_WH_CHART_WORKBOOK_ID}/elements/{_WH_CHART_LEGACY_SD_ELEM_ID}/query": {
             "method": "GET",
             "status_code": 404,
             "json": {},
         },
         # Workbook-level lineage: type=table (CUSTOMERS), type=dataset (PETS, skipped),
         # type=customSQL (CUSTOM_QUERY, skipped).
-        f"https://aws-api.sigmacomputing.com/v2/workbooks/{_T4C_WORKBOOK_ID}/lineage": {
+        f"https://aws-api.sigmacomputing.com/v2/workbooks/{_WH_CHART_WORKBOOK_ID}/lineage": {
             "method": "GET",
             "status_code": 200,
             "json": {
@@ -6823,7 +6826,7 @@ def _get_t4c_chart_warehouse_overrides() -> Dict[str, Dict]:
                 ]
             },
         },
-        # /files for the CUSTOMERS warehouse table (same as T4.B fixture).
+        # /files for the CUSTOMERS warehouse table (same fixture as warehouse upstream test).
         f"https://aws-api.sigmacomputing.com/v2/files/{_WH_INODE_ID}": {
             "method": "GET",
             "status_code": 200,
@@ -6844,16 +6847,16 @@ def _get_t4c_chart_warehouse_overrides() -> Dict[str, Dict]:
 def test_sigma_chart_input_fields_warehouse_qualified(
     pytestconfig, tmp_path, requests_mock
 ):
-    """T4.C: chart inputFields[].schemaFieldUrn is warehouse-qualified via
-    workbook lineage for DM-fed charts that have no parseable SQL query.
+    """Chart inputFields[].schemaFieldUrn is warehouse-qualified via workbook
+    lineage for DM-fed charts that have no parseable SQL query.
 
-    Fixture topology (workbook _T4C_WORKBOOK_ID / page _T4C_PAGE_ID):
+    Fixture topology:
       dmFedElem01  : formula "[CUSTOMERS/customer_id]"
                      DM-fed — per-element SQL parser yields empty dataset_inputs.
-                     T4.C workbook lineage (type=table CUSTOMERS) qualifies it to
+                     Workbook lineage (type=table CUSTOMERS) qualifies it to
                      the Snowflake warehouse Dataset URN.
       legacySdElem01: formula "[PETS/name]"
-                     workbook lineage has type=dataset PETS (skipped by T4.C).
+                     workbook lineage has type=dataset PETS (skipped).
                      Falls back to self-ref.
 
     Assertions:
@@ -6864,11 +6867,11 @@ def test_sigma_chart_input_fields_warehouse_qualified(
       - chart_input_fields_warehouse_skipped_legacy_sd == 1
       - chart_input_fields_warehouse_skipped_customsql == 1
       - chart_input_fields_self_ref_fallback == 1
-      - No entity-level lineage changes (T4.B / T4.B2 territory).
+      - No entity-level lineage changes.
     """
     test_resources_dir = pytestconfig.rootpath / "tests/integration/sigma"
 
-    override_data = _get_t4c_chart_warehouse_overrides()
+    override_data = _get_chart_warehouse_qualified_overrides()
     register_mock_api(request_mock=requests_mock, override_data=override_data)
 
     output_path = f"{tmp_path}/sigma_chart_warehouse_qualified_mces.json"
@@ -6876,10 +6879,7 @@ def test_sigma_chart_input_fields_warehouse_qualified(
         _minimal_sigma_pipeline_config(
             output_path,
             ingest_data_models=False,
-            chart_sources_platform_mapping={
-                # No chart_sources_platform_mapping needed — T4.C resolves via
-                # workbook lineage, not via SQL parsing.
-            },
+            chart_sources_platform_mapping={},
         )
     )
     pipeline.run()
@@ -6887,7 +6887,6 @@ def test_sigma_chart_input_fields_warehouse_qualified(
 
     report = _sigma_report(pipeline)
 
-    # T4.C resolution counters
     assert report.chart_input_fields_warehouse_qualified == 1, (
         f"expected 1 warehouse-qualified field; got {report.chart_input_fields_warehouse_qualified}"
     )
@@ -6911,7 +6910,7 @@ def test_sigma_chart_input_fields_warehouse_qualified(
         "urn:li:schemaField:(urn:li:dataset:(urn:li:dataPlatform:snowflake,"
         "warehouse_coffee_company.public.customers,PROD),customer_id)"
     )
-    dm_fed_chart_urn = f"urn:li:chart:(sigma,{_T4C_DM_FED_ELEM_ID})"
+    dm_fed_chart_urn = f"urn:li:chart:(sigma,{_WH_CHART_DM_FED_ELEM_ID})"
     with open(output_path) as f:
         mces = json.load(f)
 
