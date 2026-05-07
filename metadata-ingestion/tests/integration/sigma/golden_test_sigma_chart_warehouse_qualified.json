@@ -1,284 +1,5 @@
 [
 {
-    "entityType": "dataset",
-    "entityUrn": "urn:li:dataset:(urn:li:dataPlatform:sigma,49HFLTr6xytgrPly3PFsNC,PROD)",
-    "changeType": "UPSERT",
-    "aspectName": "status",
-    "aspect": {
-        "json": {
-            "removed": false
-        }
-    },
-    "systemMetadata": {
-        "lastObserved": 1778093627314,
-        "runId": "sigma-test",
-        "lastRunId": "no-run-id-provided"
-    }
-},
-{
-    "entityType": "dataset",
-    "entityUrn": "urn:li:dataset:(urn:li:dataPlatform:sigma,49HFLTr6xytgrPly3PFsNC,PROD)",
-    "changeType": "UPSERT",
-    "aspectName": "datasetProperties",
-    "aspect": {
-        "json": {
-            "customProperties": {
-                "datasetId": "8891fd40-5470-4ff2-a74f-6e61ee44d3fc",
-                "path": "Acryl Data"
-            },
-            "externalUrl": "https://app.sigmacomputing.com/acryldata/b/49HFLTr6xytgrPly3PFsNC",
-            "name": "PETS",
-            "qualifiedName": "PETS",
-            "description": "",
-            "created": {
-                "time": 1713188592664
-            },
-            "lastModified": {
-                "time": 1713188592664
-            },
-            "tags": []
-        }
-    },
-    "systemMetadata": {
-        "lastObserved": 1778093627315,
-        "runId": "sigma-test",
-        "lastRunId": "no-run-id-provided"
-    }
-},
-{
-    "entityType": "dataset",
-    "entityUrn": "urn:li:dataset:(urn:li:dataPlatform:sigma,49HFLTr6xytgrPly3PFsNC,PROD)",
-    "changeType": "UPSERT",
-    "aspectName": "container",
-    "aspect": {
-        "json": {
-            "container": "urn:li:container:46c912b7a3f62c8e3269e559648c4b2f"
-        }
-    },
-    "systemMetadata": {
-        "lastObserved": 1778093627315,
-        "runId": "sigma-test",
-        "lastRunId": "no-run-id-provided"
-    }
-},
-{
-    "entityType": "dataset",
-    "entityUrn": "urn:li:dataset:(urn:li:dataPlatform:sigma,49HFLTr6xytgrPly3PFsNC,PROD)",
-    "changeType": "UPSERT",
-    "aspectName": "ownership",
-    "aspect": {
-        "json": {
-            "owners": [
-                {
-                    "owner": "urn:li:corpuser:john.doe@example.com",
-                    "type": "DATAOWNER"
-                }
-            ],
-            "ownerTypes": {},
-            "lastModified": {
-                "time": 0,
-                "actor": "urn:li:corpuser:unknown"
-            }
-        }
-    },
-    "systemMetadata": {
-        "lastObserved": 1778093627315,
-        "runId": "sigma-test",
-        "lastRunId": "no-run-id-provided"
-    }
-},
-{
-    "entityType": "dataset",
-    "entityUrn": "urn:li:dataset:(urn:li:dataPlatform:sigma,49HFLTr6xytgrPly3PFsNC,PROD)",
-    "changeType": "UPSERT",
-    "aspectName": "subTypes",
-    "aspect": {
-        "json": {
-            "typeNames": [
-                "Sigma Dataset"
-            ]
-        }
-    },
-    "systemMetadata": {
-        "lastObserved": 1778093627315,
-        "runId": "sigma-test",
-        "lastRunId": "no-run-id-provided"
-    }
-},
-{
-    "entityType": "dataset",
-    "entityUrn": "urn:li:dataset:(urn:li:dataPlatform:sigma,49HFLTr6xytgrPly3PFsNC,PROD)",
-    "changeType": "UPSERT",
-    "aspectName": "browsePathsV2",
-    "aspect": {
-        "json": {
-            "path": [
-                {
-                    "id": "urn:li:container:46c912b7a3f62c8e3269e559648c4b2f",
-                    "urn": "urn:li:container:46c912b7a3f62c8e3269e559648c4b2f"
-                }
-            ]
-        }
-    },
-    "systemMetadata": {
-        "lastObserved": 1778093627316,
-        "runId": "sigma-test",
-        "lastRunId": "no-run-id-provided"
-    }
-},
-{
-    "entityType": "dataset",
-    "entityUrn": "urn:li:dataset:(urn:li:dataPlatform:sigma,5LqGLu14qUnqh3cN6wRJBd,PROD)",
-    "changeType": "UPSERT",
-    "aspectName": "status",
-    "aspect": {
-        "json": {
-            "removed": false
-        }
-    },
-    "systemMetadata": {
-        "lastObserved": 1778093627319,
-        "runId": "sigma-test",
-        "lastRunId": "no-run-id-provided"
-    }
-},
-{
-    "entityType": "dataset",
-    "entityUrn": "urn:li:dataset:(urn:li:dataPlatform:sigma,5LqGLu14qUnqh3cN6wRJBd,PROD)",
-    "changeType": "UPSERT",
-    "aspectName": "datasetProperties",
-    "aspect": {
-        "json": {
-            "customProperties": {
-                "datasetId": "bd6b86e8-cd4a-4b25-ab65-f258c2a68a8f",
-                "path": "Acryl Data/New Folder"
-            },
-            "externalUrl": "https://app.sigmacomputing.com/acryldata/b/5LqGLu14qUnqh3cN6wRJBd",
-            "name": "PET_PROFILES_JOINED_DYNAMIC",
-            "qualifiedName": "PET_PROFILES_JOINED_DYNAMIC",
-            "description": "",
-            "created": {
-                "time": 1713189068019
-            },
-            "lastModified": {
-                "time": 1713189068019
-            },
-            "tags": [
-                "Deprecated"
-            ]
-        }
-    },
-    "systemMetadata": {
-        "lastObserved": 1778093627319,
-        "runId": "sigma-test",
-        "lastRunId": "no-run-id-provided"
-    }
-},
-{
-    "entityType": "dataset",
-    "entityUrn": "urn:li:dataset:(urn:li:dataPlatform:sigma,5LqGLu14qUnqh3cN6wRJBd,PROD)",
-    "changeType": "UPSERT",
-    "aspectName": "container",
-    "aspect": {
-        "json": {
-            "container": "urn:li:container:46c912b7a3f62c8e3269e559648c4b2f"
-        }
-    },
-    "systemMetadata": {
-        "lastObserved": 1778093627319,
-        "runId": "sigma-test",
-        "lastRunId": "no-run-id-provided"
-    }
-},
-{
-    "entityType": "dataset",
-    "entityUrn": "urn:li:dataset:(urn:li:dataPlatform:sigma,5LqGLu14qUnqh3cN6wRJBd,PROD)",
-    "changeType": "UPSERT",
-    "aspectName": "ownership",
-    "aspect": {
-        "json": {
-            "owners": [
-                {
-                    "owner": "urn:li:corpuser:john.doe@example.com",
-                    "type": "DATAOWNER"
-                }
-            ],
-            "ownerTypes": {},
-            "lastModified": {
-                "time": 0,
-                "actor": "urn:li:corpuser:unknown"
-            }
-        }
-    },
-    "systemMetadata": {
-        "lastObserved": 1778093627320,
-        "runId": "sigma-test",
-        "lastRunId": "no-run-id-provided"
-    }
-},
-{
-    "entityType": "dataset",
-    "entityUrn": "urn:li:dataset:(urn:li:dataPlatform:sigma,5LqGLu14qUnqh3cN6wRJBd,PROD)",
-    "changeType": "UPSERT",
-    "aspectName": "subTypes",
-    "aspect": {
-        "json": {
-            "typeNames": [
-                "Sigma Dataset"
-            ]
-        }
-    },
-    "systemMetadata": {
-        "lastObserved": 1778093627320,
-        "runId": "sigma-test",
-        "lastRunId": "no-run-id-provided"
-    }
-},
-{
-    "entityType": "dataset",
-    "entityUrn": "urn:li:dataset:(urn:li:dataPlatform:sigma,5LqGLu14qUnqh3cN6wRJBd,PROD)",
-    "changeType": "UPSERT",
-    "aspectName": "globalTags",
-    "aspect": {
-        "json": {
-            "tags": [
-                {
-                    "tag": "urn:li:tag:Deprecated"
-                }
-            ]
-        }
-    },
-    "systemMetadata": {
-        "lastObserved": 1778093627320,
-        "runId": "sigma-test",
-        "lastRunId": "no-run-id-provided"
-    }
-},
-{
-    "entityType": "dataset",
-    "entityUrn": "urn:li:dataset:(urn:li:dataPlatform:sigma,5LqGLu14qUnqh3cN6wRJBd,PROD)",
-    "changeType": "UPSERT",
-    "aspectName": "browsePathsV2",
-    "aspect": {
-        "json": {
-            "path": [
-                {
-                    "id": "urn:li:container:46c912b7a3f62c8e3269e559648c4b2f",
-                    "urn": "urn:li:container:46c912b7a3f62c8e3269e559648c4b2f"
-                },
-                {
-                    "id": "New Folder"
-                }
-            ]
-        }
-    },
-    "systemMetadata": {
-        "lastObserved": 1778093627320,
-        "runId": "sigma-test",
-        "lastRunId": "no-run-id-provided"
-    }
-},
-{
     "entityType": "dashboard",
     "entityUrn": "urn:li:dashboard:(sigma,c4c4c4c4-0000-0000-0000-000000000001)",
     "changeType": "UPSERT",
@@ -302,10 +23,10 @@
     "aspect": {
         "json": {
             "customProperties": {
-                "path": "Acryl Data",
+                "path": "My Org",
                 "latestVersion": "1"
             },
-            "externalUrl": "https://app.sigmacomputing.com/acryldata/workbook/ChartWh-WB-URL-ID",
+            "externalUrl": "https://app.sigmacomputing.com/my-org/workbook/ChartWh-WB-URL-ID",
             "title": "Chart Warehouse Workbook",
             "description": "",
             "charts": [],
@@ -471,7 +192,7 @@
                 "VizualizationType": "levelTable",
                 "type": "table"
             },
-            "externalUrl": "https://app.sigmacomputing.com/acryldata/workbook/ChartWh-WB-URL-ID?:nodeId=dmFedElem01&:fullScreen=true",
+            "externalUrl": "https://app.sigmacomputing.com/my-org/workbook/ChartWh-WB-URL-ID?:nodeId=dmFedElem01&:fullScreen=true",
             "title": "DM-fed Element",
             "description": "",
             "lastModified": {
@@ -600,7 +321,7 @@
                 "VizualizationType": "levelTable",
                 "type": "table"
             },
-            "externalUrl": "https://app.sigmacomputing.com/acryldata/workbook/ChartWh-WB-URL-ID?:nodeId=legacySdElem01&:fullScreen=true",
+            "externalUrl": "https://app.sigmacomputing.com/my-org/workbook/ChartWh-WB-URL-ID?:nodeId=legacySdElem01&:fullScreen=true",
             "title": "Legacy SD Element",
             "description": "",
             "lastModified": {
@@ -689,17 +410,17 @@
                 "platform": "sigma",
                 "workspaceId": "3ee61405-3be2-4000-ba72-60d36757b95b"
             },
-            "name": "Acryl Data",
+            "name": "My Org",
             "created": {
-                "time": 1710232264826
+                "time": 1778025600000
             },
             "lastModified": {
-                "time": 1710232264826
+                "time": 1778025600000
             }
         }
     },
     "systemMetadata": {
-        "lastObserved": 1778093627325,
+        "lastObserved": 1778121962201,
         "runId": "sigma-test",
         "lastRunId": "no-run-id-provided"
     }
@@ -805,52 +526,10 @@
     "entityType": "container",
     "entityUrn": "urn:li:container:46c912b7a3f62c8e3269e559648c4b2f",
     "changeType": "UPSERT",
-    "aspectName": "ownership",
-    "aspect": {
-        "json": {
-            "owners": [
-                {
-                    "owner": "urn:li:corpuser:john.doe@example.com",
-                    "type": "DATAOWNER"
-                }
-            ],
-            "ownerTypes": {},
-            "lastModified": {
-                "time": 0,
-                "actor": "urn:li:corpuser:unknown"
-            }
-        }
-    },
-    "systemMetadata": {
-        "lastObserved": 1778093627326,
-        "runId": "sigma-test",
-        "lastRunId": "no-run-id-provided"
-    }
-},
-{
-    "entityType": "container",
-    "entityUrn": "urn:li:container:46c912b7a3f62c8e3269e559648c4b2f",
-    "changeType": "UPSERT",
     "aspectName": "browsePathsV2",
     "aspect": {
         "json": {
             "path": []
-        }
-    },
-    "systemMetadata": {
-        "lastObserved": 1778093627326,
-        "runId": "sigma-test",
-        "lastRunId": "no-run-id-provided"
-    }
-},
-{
-    "entityType": "tag",
-    "entityUrn": "urn:li:tag:Deprecated",
-    "changeType": "UPSERT",
-    "aspectName": "tagKey",
-    "aspect": {
-        "json": {
-            "name": "Deprecated"
         }
     },
     "systemMetadata": {

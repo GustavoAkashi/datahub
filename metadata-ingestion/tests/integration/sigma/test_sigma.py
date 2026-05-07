@@ -6621,6 +6621,29 @@ def _get_chart_warehouse_qualified_overrides() -> Dict[str, Dict]:
         legacySdElem01.legacy_col  → self-ref (LEGACY_DATASET lineage entry is type=dataset, skipped)
     """
     return {
+        "https://aws-api.sigmacomputing.com/v2/workspaces?limit=50": {
+            "method": "GET",
+            "status_code": 200,
+            "json": {
+                "entries": [
+                    {
+                        "workspaceId": _WH_WORKSPACE_ID,
+                        "name": "My Org",
+                        "createdBy": "owner-wh-chart",
+                        "updatedBy": "owner-wh-chart",
+                        "createdAt": "2026-05-06T00:00:00.000Z",
+                        "updatedAt": "2026-05-06T00:00:00.000Z",
+                    }
+                ],
+                "total": 1,
+                "nextPage": None,
+            },
+        },
+        "https://aws-api.sigmacomputing.com/v2/files?typeFilters=dataset": {
+            "method": "GET",
+            "status_code": 200,
+            "json": {"entries": [], "total": 0, "nextPage": None},
+        },
         # Provide the same connection as the warehouse upstream test (URN identity).
         "https://aws-api.sigmacomputing.com/v2/connections": {
             "method": "GET",
@@ -6665,8 +6688,8 @@ def _get_chart_warehouse_qualified_overrides() -> Dict[str, Dict]:
                         "createdAt": "2026-05-06T00:00:00.000Z",
                         "updatedAt": "2026-05-06T00:00:00.000Z",
                         "name": "Chart Warehouse Workbook",
-                        "url": "https://app.sigmacomputing.com/acryldata/workbook/ChartWh-WB-URL-ID",
-                        "path": "Acryl Data",
+                        "url": "https://app.sigmacomputing.com/my-org/workbook/ChartWh-WB-URL-ID",
+                        "path": "My Org",
                         "latestVersion": 1,
                         "isArchived": False,
                         "workspaceId": _WH_WORKSPACE_ID,
@@ -6689,7 +6712,7 @@ def _get_chart_warehouse_qualified_overrides() -> Dict[str, Dict]:
                         "parentId": _WH_WORKSPACE_ID,
                         "parentUrlId": "1UGFyEQCHqwPfQoAec3xJ9",
                         "permission": "edit",
-                        "path": "Acryl Data",
+                        "path": "My Org",
                         "badge": None,
                         "isArchived": False,
                     }
