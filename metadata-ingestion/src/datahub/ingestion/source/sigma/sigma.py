@@ -1973,6 +1973,11 @@ class SigmaSource(StatefulIngestionSourceBase, TestableSource):
             inode_id = entry.get("inodeId") or ""
             conn_id = entry.get("connectionId") or ""
             if not inode_id or not conn_id:
+                self.reporter.warning(
+                    title="Sigma workbook lineage type=table entry missing inodeId or connectionId",
+                    message="Warehouse table index entry skipped; entry may be malformed.",
+                    context=f"workbook={workbook.workbookId}, entry={entry}",
+                )
                 continue
 
             first_attempt = inode_id not in self._files_cache
@@ -2067,8 +2072,6 @@ class SigmaSource(StatefulIngestionSourceBase, TestableSource):
         Conflict resolution: if both indices have key K, primary's URN list wins
         entirely (do NOT concat — could fabricate cross-table joins).
         """
-        if not supplementary:
-            return primary
         result = dict(primary)
         for key, urns in supplementary.items():
             if key not in result:
@@ -2582,8 +2585,16 @@ class SigmaSource(StatefulIngestionSourceBase, TestableSource):
         }
         wb_element_index = self._build_workbook_element_index(workbook)
         # Build the workbook-level warehouse-table index once per workbook.
-        # Merged with the per-element SQL-parser index inside _gen_elements_workunit.
-        wb_warehouse_table_index = self._build_workbook_warehouse_table_index(workbook)
+        # Gated on extract_lineage + workbook_lineage_pattern to match the
+        # analogous gates for formula fetch and element upstream resolution.
+        if self.config.extract_lineage and self.config.workbook_lineage_pattern.allowed(
+            workbook.name
+        ):
+            wb_warehouse_table_index = self._build_workbook_warehouse_table_index(
+                workbook
+            )
+        else:
+            wb_warehouse_table_index = {}
 
         for page in workbook.pages:
             dashboard_urn = self._gen_dashboard_urn(page.get_urn_part())

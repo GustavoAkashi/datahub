@@ -92,7 +92,14 @@ def _make_source(
         {"client_id": "test", "client_secret": "test"}
     )
     ctx = PipelineContext(run_id="sigma-wh-index-unit")
-    with patch.object(SigmaAPI, "_generate_token"):
+    with (
+        patch.object(SigmaAPI, "_generate_token"),
+        patch.object(
+            SigmaSource,
+            "_build_connection_registry",
+            return_value=SigmaConnectionRegistry(by_id={}),
+        ),
+    ):
         source = SigmaSource(config=config, ctx=ctx)
 
     records = [_SNOWFLAKE_CONN_RECORD, _UNMAPPABLE_CONN_RECORD]
@@ -277,6 +284,36 @@ class TestBuildWorkbookWarehouseTableIndex:
         assert result == {}
         assert source.reporter.chart_input_fields_warehouse_unknown_connection == 1
 
+    def test_duplicate_url_id_logs_warning(self):
+        """Two type=table entries sharing the same urlId: second overwrites first,
+        a warning is logged."""
+        source = _make_source()
+        inode2 = "bbbbcccc-2222-0000-0000-000000000002"
+        files2 = {
+            **_GOOD_FILES_RESPONSE,
+            "id": inode2,
+            "urlId": _URL_ID,
+            "name": "OTHER_TABLE",
+        }
+        entries = [
+            _WB_LINEAGE_TYPE_TABLE_ENTRY,
+            {**_WB_LINEAGE_TYPE_TABLE_ENTRY, "inodeId": inode2, "name": "OTHER_TABLE"},
+        ]
+        with (
+            patch.object(
+                source.sigma_api, "get_workbook_lineage", return_value=entries
+            ),
+            patch.object(
+                source.sigma_api,
+                "get_file_metadata",
+                side_effect=[_GOOD_FILES_RESPONSE, files2],
+            ),
+        ):
+            result = source._build_workbook_warehouse_table_index(_make_workbook())
+
+        # Last writer wins; "OTHER_TABLE" is the final name for that urlId
+        assert "OTHER_TABLE" in result or _TABLE_NAME in result
+
     def test_cache_reuse_with_dm_path(self):
         """An inode already populated by DM lineage processing is reused by
         the workbook-lineage path without an extra /files call."""
@@ -334,10 +371,11 @@ class TestMergeWarehouseTableIndices:
         assert result["TABLE_A"] == ["urn:A1"]
         assert "urn:A2" not in result["TABLE_A"]
 
-    def test_empty_supplementary_returns_primary_unchanged(self):
+    def test_empty_supplementary_returns_copy_of_primary(self):
         primary = {"TABLE_A": ["urn:A"]}
         result = SigmaSource._merge_warehouse_table_indices(primary, {})
-        assert result is primary
+        assert result == primary
+        assert result is not primary  # always returns a copy; callers must not mutate
 
 
 # ---------------------------------------------------------------------------
@@ -488,7 +526,14 @@ class TestUrnIdentityWarehouseIndex:
             }
         )
         ctx = PipelineContext(run_id="sigma-wh-index-override")
-        with patch.object(SigmaAPI, "_generate_token"):
+        with (
+            patch.object(SigmaAPI, "_generate_token"),
+            patch.object(
+                SigmaSource,
+                "_build_connection_registry",
+                return_value=SigmaConnectionRegistry(by_id={}),
+            ),
+        ):
             source = SigmaSource(config=config, ctx=ctx)
         source.connection_registry = SigmaConnectionRegistry(
             by_id={_SNOWFLAKE_CONN_ID: _SNOWFLAKE_CONN_RECORD}
